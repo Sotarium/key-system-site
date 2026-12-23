@@ -10,10 +10,10 @@ const PLAN_MAP = {
 };
 
 const COINS = [
-  { id: "btc", name: "BTC", label: "Bitcoin", uri: "bitcoin", rate: 0.0000105, address: "bc1qexample000000000000000000000000000000", decimals: 6 },
-  { id: "eth", name: "ETH", label: "Ethereum", uri: "ethereum", rate: 0.00031, address: "0x0000000000000000000000000000000000000000", decimals: 5 },
-  { id: "ltc", name: "LTC", label: "Litecoin", uri: "litecoin", rate: 0.0112, address: "ltc1qexample000000000000000000000000000000", decimals: 4 },
-  { id: "sol", name: "SOL", label: "Solana", uri: "solana", rate: 0.0062, address: "11111111111111111111111111111111", decimals: 4 },
+  { id: "btc", name: "BTC", label: "Bitcoin", rate: 0.0000105, address: "bc1qexample000000000000000000000000000000", decimals: 6 },
+  { id: "eth", name: "ETH", label: "Ethereum", rate: 0.00031, address: "0x0000000000000000000000000000000000000000", decimals: 5 },
+  { id: "ltc", name: "LTC", label: "Litecoin", rate: 0.0112, address: "ltc1qexample000000000000000000000000000000", decimals: 4 },
+  { id: "sol", name: "SOL", label: "Solana", rate: 0.0062, address: "11111111111111111111111111111111", decimals: 4 },
 ];
 
 function MiniBanner({ text, fontSize, id }) {
@@ -93,11 +93,6 @@ function PayContent() {
   const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
 
-  const coin = COINS.find((c) => c.id === coinId) || COINS[0];
-  const cryptoAmount = (item.price * coin.rate).toFixed(coin.decimals);
-  const qrData = `${coin.uri}:${coin.address}?amount=${cryptoAmount}`;
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&bgcolor=ffffff&color=000000&margin=6&data=${encodeURIComponent(qrData)}`;
-
   useEffect(() => {
     if (order) return;
     const t = setInterval(() => {
@@ -138,60 +133,50 @@ function PayContent() {
       <div className="co-grid">
         <div className="co-left">
           {!order ? (
-            <div className="co-card pay-left-card">
-              <div className="pay-seg-bar">
-                {COINS.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={`pay-seg-item ${coinId === c.id ? "pay-seg-item-on" : ""}`}
-                    onClick={() => setCoinId(c.id)}
-                  >
-                    <img src={`/assets/${c.id}.svg`} alt={c.name} className="pay-seg-ico" />
-                    <span>{c.name}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="pay-split">
-                <div className="pay-qr-frame">
-                  <img src={qrUrl} alt={`${coin.name} QR code`} className="pay-qr-img" />
-                </div>
-
-                <div className="pay-details">
-                  <div className="pay-detail-group">
-                    <div className="pay-detail-label">Amount ({coin.label})</div>
-                    <button
-                      type="button"
-                      className="pay-detail-box"
-                      onClick={() => copyValue(cryptoAmount, "amount")}
+            <div className="co-card">
+              <h2 className="co-card-title">Pay with crypto</h2>
+              <div className="pay-list">
+                {COINS.map((c) => {
+                  const active = coinId === c.id;
+                  const amt = (item.price * c.rate).toFixed(c.decimals);
+                  return (
+                    <div
+                      key={c.id}
+                      className={`pay-list-row ${active ? "pay-list-row-on" : ""}`}
                     >
-                      <span className="pay-detail-amount">
-                        {cryptoAmount} {coin.name}
-                      </span>
-                      <span className="pay-detail-copy">
-                        {copiedField === "amount" ? "Copied" : "Copy"}
-                      </span>
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        className="pay-list-head"
+                        onClick={() => setCoinId(c.id)}
+                      >
+                        <div className="pay-list-left">
+                          <img src={`/assets/${c.id}.svg`} alt={c.name} className="pay-list-ico" />
+                          <span className="pay-list-name">{c.label}</span>
+                        </div>
+                        <span className="pay-list-amt">
+                          {amt} {c.name}
+                        </span>
+                      </button>
 
-                  <div className="pay-detail-group">
-                    <div className="pay-detail-label">Wallet address</div>
-                    <button
-                      type="button"
-                      className="pay-detail-box"
-                      onClick={() => copyValue(coin.address, "address")}
-                    >
-                      <span className="pay-detail-addr">{coin.address}</span>
-                      <span className="pay-detail-copy">
-                        {copiedField === "address" ? "Copied" : "Copy"}
-                      </span>
-                    </button>
-                  </div>
-
-                  {error && <p className="co-error">{error}</p>}
-                </div>
+                      {active && (
+                        <div className="pay-list-drawer">
+                          <div className="pay-drawer-row">
+                            <span className="pay-drawer-addr">{c.address}</span>
+                            <button
+                              type="button"
+                              className="pay-copy-btn"
+                              onClick={() => copyValue(c.address, c.id)}
+                            >
+                              {copiedField === c.id ? "Copied" : "Copy address"}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
+              {error && <p className="co-error">{error}</p>}
             </div>
           ) : (
             <div className="co-card">

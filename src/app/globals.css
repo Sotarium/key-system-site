@@ -5,7 +5,7 @@
 }
 
 :root {
-  --bg: #000000;
+  --bg: #09090b;
   --card: #0e0e0f;
   --border: rgba(255, 255, 255, 0.1);
   --border-strong: rgba(255, 255, 255, 0.2);
@@ -28,25 +28,7 @@ a {
   text-decoration: none;
 }
 
-/* Soft top horizon spotlight matching reference */
-.horizon-glow {
-  position: fixed;
-  top: -220px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 115vw;
-  height: 440px;
-  background: radial-gradient(
-    ellipse 52% 62% at 50% 42%,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.08) 42%,
-    rgba(255, 255, 255, 0.02) 68%,
-    transparent 100%
-  );
-  filter: blur(28px);
-  pointer-events: none;
-  z-index: 0;
-}
+
 
 /* Centered Hero */
 .pr-hero {
@@ -943,4 +925,184 @@ a {
   .pay-coin-tabs {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+/* Clean flat dark theme & refined Pay page */
+html, body {
+  background: #09090b;
+}
+
+.pay-shell {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 72px 20px 96px;
+}
+
+.pay-top-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.pay-heading {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #fafafa;
+}
+
+.pay-plan-badge {
+  font-size: 13px;
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+.pay-card {
+  background: #111113;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.pay-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.pay-price-big {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: #ffffff;
+}
+
+.pay-timer-txt {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: #71717a;
+}
+
+.pay-coin-seg {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 4px;
+  margin: 16px 0 18px;
+  border-radius: 11px;
+  background: #09090b;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.pay-coin-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #71717a;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.pay-coin-btn:hover {
+  color: #e4e4e7;
+}
+
+.pay-coin-btn-on {
+  background: #1c1c20;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.pay-coin-sm {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+}
+
+.pay-field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #71717a;
+  margin-bottom: 6px;
+}
+
+.pay-copy-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #09090b;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  padding: 10px 10px 10px 13px;
+  margin-bottom: 14px;
+}
+
+.pay-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  color: #f4f4f5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pay-copy-btn {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #18181b;
+  color: #e4e4e7;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.pay-copy-btn:hover {
+  background: #27272a;
+}
+
+.pay-confirm-btn {
+  margin-top: 6px;
+  width: 100%;
+  height: 44px;
+  border-radius: 10px;
+  border: none;
+  background: #fafafa;
+  color: #09090b;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.pay-confirm-btn:hover {
+  background: #e4e4e7;
+}
+
+.pay-confirm-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.pay-email-note {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: #71717a;
 }

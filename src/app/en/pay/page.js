@@ -10,38 +10,10 @@ const PLAN_MAP = {
 };
 
 const COINS = [
-  {
-    id: "btc",
-    name: "BTC",
-    label: "Bitcoin",
-    rate: 0.0000105,
-    address: "bc1qexample000000000000000000000000000000",
-    decimals: 6,
-  },
-  {
-    id: "eth",
-    name: "ETH",
-    label: "Ethereum",
-    rate: 0.00031,
-    address: "0x0000000000000000000000000000000000000000",
-    decimals: 5,
-  },
-  {
-    id: "ltc",
-    name: "LTC",
-    label: "Litecoin",
-    rate: 0.0112,
-    address: "ltc1qexample000000000000000000000000000000",
-    decimals: 4,
-  },
-  {
-    id: "sol",
-    name: "SOL",
-    label: "Solana",
-    rate: 0.0062,
-    address: "11111111111111111111111111111111",
-    decimals: 4,
-  },
+  { id: "btc", name: "BTC", label: "Bitcoin", rate: 0.0000105, address: "bc1qexample000000000000000000000000000000", decimals: 6 },
+  { id: "eth", name: "ETH", label: "Ethereum", rate: 0.00031, address: "0x0000000000000000000000000000000000000000", decimals: 5 },
+  { id: "ltc", name: "LTC", label: "Litecoin", rate: 0.0112, address: "ltc1qexample000000000000000000000000000000", decimals: 4 },
+  { id: "sol", name: "SOL", label: "Solana", rate: 0.0062, address: "11111111111111111111111111111111", decimals: 4 },
 ];
 
 function formatTimer(sec) {
@@ -86,7 +58,7 @@ function PayContent() {
   async function copyValue(value, field) {
     await navigator.clipboard.writeText(value);
     setCopiedField(field);
-    setTimeout(() => setCopiedField(""), 1600);
+    setTimeout(() => setCopiedField(""), 1500);
   }
 
   async function confirmPayment() {
@@ -110,100 +82,64 @@ function PayContent() {
 
   return (
     <section className="pay-shell">
-      <div className="pay-head">
-        <div>
-          <h1 className="pay-heading">{order ? "Order complete" : "Complete payment"}</h1>
-          {email && <p className="pay-sub">{email}</p>}
-        </div>
-        {!order && (
-          <div className="pay-timer-pill">
-            <span className="pay-timer-dot" />
-            <span>{formatTimer(secondsLeft)}</span>
-          </div>
-        )}
+      <div className="pay-top-meta">
+        <h1 className="pay-heading">{order ? "Order complete" : "Payment"}</h1>
+        <span className="pay-plan-badge">{item.title}</span>
       </div>
 
       {!order ? (
-        <div className="co-card">
-          <div className="pay-top-row">
-            <div>
-              <div className="card-label">Plan</div>
-              <div className="pay-plan-name">{item.title}</div>
-            </div>
-            <div className="pay-amount-right">
-              <div className="card-label">Total</div>
-              <div className="pay-plan-name">${item.price.toFixed(2)}</div>
-            </div>
+        <div className="pay-card">
+          <div className="pay-price-row">
+            <span className="pay-price-big">${item.price.toFixed(2)}</span>
+            <span className="pay-timer-txt">Expires {formatTimer(secondsLeft)}</span>
           </div>
 
-          <div className="pay-coin-tabs">
+          <div className="pay-coin-seg">
             {COINS.map((c) => (
               <button
                 key={c.id}
                 type="button"
-                className={`pay-coin-tab ${coinId === c.id ? "pay-coin-tab-on" : ""}`}
+                className={`pay-coin-btn ${coinId === c.id ? "pay-coin-btn-on" : ""}`}
                 onClick={() => setCoinId(c.id)}
               >
-                <img src={`/assets/${c.id}.svg`} alt={c.name} className="co-coin-img" />
+                <img src={`/assets/${c.id}.svg`} alt={c.name} className="pay-coin-sm" />
                 <span>{c.name}</span>
               </button>
             ))}
           </div>
 
-          <div className="pay-field">
-            <div className="co-label" style={{ marginTop: 0 }}>
-              Amount ({coin.name})
-            </div>
-            <div className="key-row">
-              <span className="key-value">
-                {cryptoAmount} {coin.name}
-              </span>
-              <button
-                type="button"
-                className="btn btn-glass btn-sm"
-                onClick={() => copyValue(cryptoAmount, "amount")}
-              >
-                {copiedField === "amount" ? "Copied" : "Copy"}
-              </button>
-            </div>
+          <div className="pay-field-label">Amount</div>
+          <div className="pay-copy-box">
+            <span className="pay-mono">
+              {cryptoAmount} {coin.name}
+            </span>
+            <button type="button" className="pay-copy-btn" onClick={() => copyValue(cryptoAmount, "amount")}>
+              {copiedField === "amount" ? "Copied" : "Copy"}
+            </button>
           </div>
 
-          <div className="pay-field">
-            <div className="co-label" style={{ marginTop: 0 }}>
-              {coin.label} address
-            </div>
-            <div className="key-row">
-              <span className="key-value pay-addr">{coin.address}</span>
-              <button
-                type="button"
-                className="btn btn-glass btn-sm"
-                onClick={() => copyValue(coin.address, "address")}
-              >
-                {copiedField === "address" ? "Copied" : "Copy"}
-              </button>
-            </div>
+          <div className="pay-field-label">{coin.label} address</div>
+          <div className="pay-copy-box">
+            <span className="pay-mono">{coin.address}</span>
+            <button type="button" className="pay-copy-btn" onClick={() => copyValue(coin.address, "address")}>
+              {copiedField === "address" ? "Copied" : "Copy"}
+            </button>
           </div>
 
-          {error && <p className="co-error">{error}</p>}
+          {error && <p className="co-error" style={{ marginBottom: 10 }}>{error}</p>}
 
-          <button
-            type="button"
-            className="co-pay-btn"
-            onClick={confirmPayment}
-            disabled={confirming}
-          >
-            {confirming ? "Checking payment..." : "I have sent the payment"}
+          <button type="button" className="pay-confirm-btn" onClick={confirmPayment} disabled={confirming}>
+            {confirming ? "Checking..." : "I have sent the payment"}
           </button>
+
+          {email && <div className="pay-email-note">{email}</div>}
         </div>
       ) : (
-        <div className="co-card">
-          <div className="key-row">
-            <span className="key-value">{order.key}</span>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => copyValue(order.key, "key")}
-            >
+        <div className="pay-card">
+          <div className="pay-field-label">Your license key</div>
+          <div className="pay-copy-box">
+            <span className="pay-mono">{order.key}</span>
+            <button type="button" className="pay-copy-btn" onClick={() => copyValue(order.key, "key")}>
               {copiedField === "key" ? "Copied" : "Copy"}
             </button>
           </div>

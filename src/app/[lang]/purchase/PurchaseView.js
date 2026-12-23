@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { bannerTracking } from "@/lib/i18n";
+import { fmtMoney } from "@/lib/format";
 
 function GlossBanner({ text, fontSize, id, tracking }) {
   return (
@@ -20,12 +21,12 @@ function GlossBanner({ text, fontSize, id, tracking }) {
   );
 }
 
-export default function PurchaseView({ lang, tr }) {
+export default function PurchaseView({ lang, tr, money }) {
   const tracking = bannerTracking(lang);
   const subs = [
-    { id: "7days", title: tr.days7, price: "$5.99", fontSize: 130 },
-    { id: "30days", title: tr.days30, price: "$12.99", fontSize: 118 },
-    { id: "lifetime", title: tr.lifetime, price: "$22.99", fontSize: 112 },
+    { id: "7days", title: tr.days7, price: 5.99, fontSize: 130 },
+    { id: "30days", title: tr.days30, price: 12.99, fontSize: 118 },
+    { id: "lifetime", title: tr.lifetime, price: 22.99, fontSize: 112 },
   ];
   return (
     <section className="subs-shell">
@@ -36,7 +37,7 @@ export default function PurchaseView({ lang, tr }) {
             <div className="sub-banner"><GlossBanner text={sub.title} fontSize={sub.fontSize} id={sub.id} tracking={tracking} /></div>
             <div className="sub-footer">
               <div className="sub-title">{sub.title}</div>
-              <div className="sub-price">{tr.from} <span>{sub.price}</span></div>
+              <div className="sub-price">{tr.from} <span>{fmtMoney(sub.price, money)}</span></div>
             </div>
           </Link>
         ))}

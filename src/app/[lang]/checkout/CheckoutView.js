@@ -2,6 +2,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { bannerTracking } from "@/lib/i18n";
+import { fmtMoney } from "@/lib/format";
 
 function MiniBanner({ text, fontSize, id, tracking }) {
   return (
@@ -21,14 +22,14 @@ function MiniBanner({ text, fontSize, id, tracking }) {
   );
 }
 
-function CheckoutContent({ lang, tr }) {
+function CheckoutContent({ lang, tr, money }) {
   const router = useRouter();
   const sp = useSearchParams();
   const tracking = bannerTracking(lang);
   const planMap = {
-    "7days": { id: "7days", title: tr.days7, price: "$5.99", fontSize: 130 },
-    "30days": { id: "30days", title: tr.days30, price: "$12.99", fontSize: 118 },
-    lifetime: { id: "lifetime", title: tr.lifetime, price: "$22.99", fontSize: 112 },
+    "7days": { id: "7days", title: tr.days7, price: 5.99, fontSize: 130 },
+    "30days": { id: "30days", title: tr.days30, price: 12.99, fontSize: 118 },
+    lifetime: { id: "lifetime", title: tr.lifetime, price: 22.99, fontSize: 112 },
   };
   const item = planMap[(sp.get("plan") || "lifetime").toLowerCase()] || planMap.lifetime;
   const [email, setEmail] = useState("");
@@ -74,9 +75,9 @@ function CheckoutContent({ lang, tr }) {
               <div className="co-item-name">{item.title}</div>
             </div>
             <div className="co-divider" />
-            <div className="co-row"><span className="co-row-label">{tr.subtotal}</span><span className="co-row-val">{item.price}</span></div>
-            <div className="co-row co-row-total"><span className="co-total-label">{tr.total}</span><span className="co-total-val">{item.price}</span></div>
-            <button type="button" className="co-pay-btn" onClick={handlePay}>{tr.pay} {item.price}</button>
+            <div className="co-row"><span className="co-row-label">{tr.subtotal}</span><span className="co-row-val">{fmtMoney(item.price, money)}</span></div>
+            <div className="co-row co-row-total"><span className="co-total-label">{tr.total}</span><span className="co-total-val">{fmtMoney(item.price, money)}</span></div>
+            <button type="button" className="co-pay-btn" onClick={handlePay}>{tr.pay} {fmtMoney(item.price, money)}</button>
           </div>
         </aside>
       </div>
@@ -84,6 +85,6 @@ function CheckoutContent({ lang, tr }) {
   );
 }
 
-export default function CheckoutView({ lang, tr }) {
-  return <Suspense fallback={null}><CheckoutContent lang={lang} tr={tr} /></Suspense>;
+export default function CheckoutView({ lang, tr, money }) {
+  return <Suspense fallback={null}><CheckoutContent lang={lang} tr={tr} money={money} /></Suspense>;
 }

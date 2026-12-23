@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { bannerTracking } from "@/lib/i18n";
+import { fmtMoney } from "@/lib/format";
 
 const COINS = [
   { id: "btc", name: "BTC", rate: 0.0000105, address: "bc1qexample000000000000000000000000000000", decimals: 6 },
@@ -39,7 +40,7 @@ function safeLocale(lang) {
   }
 }
 
-function PayContent({ lang, tr }) {
+function PayContent({ lang, tr, money }) {
   const sp = useSearchParams();
   const tracking = bannerTracking(lang);
   const locale = safeLocale(lang);
@@ -128,7 +129,7 @@ function PayContent({ lang, tr }) {
             <div className="co-divider" />
             {email && <div className="co-row" style={{ marginBottom: 10 }}><span className="co-row-label">{tr.email}</span><span className="co-row-val">{email}</span></div>}
             <div className="co-row"><span className="co-row-label">{order ? tr.status : tr.timeLeft}</span><span className="co-row-val">{order ? tr.paid : fmtT(secs)}</span></div>
-            <div className="co-row co-row-total"><span className="co-total-label">{tr.total}</span><span className="co-total-val">${item.price.toFixed(2)}</span></div>
+            <div className="co-row co-row-total"><span className="co-total-label">{tr.total}</span><span className="co-total-val">{fmtMoney(item.price, money)}</span></div>
             {!order && <button type="button" className="co-pay-btn" onClick={confirm} disabled={busy}>{busy ? tr.checking : tr.sentPayment}</button>}
           </div>
         </aside>
@@ -137,6 +138,6 @@ function PayContent({ lang, tr }) {
   );
 }
 
-export default function PayView({ lang, tr }) {
-  return <Suspense fallback={null}><PayContent lang={lang} tr={tr} /></Suspense>;
+export default function PayView({ lang, tr, money }) {
+  return <Suspense fallback={null}><PayContent lang={lang} tr={tr} money={money} /></Suspense>;
 }

@@ -1842,3 +1842,14 @@ html, body {
 [dir="rtl"] .pay-list-head {
   text-align: right;
 }
+
+/* ===== Minimal home ===== */
+.home-simple {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.home-simple .pr-hero-actions {
+  margin-top: 0;
+}

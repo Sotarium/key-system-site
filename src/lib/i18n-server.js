@@ -21,6 +21,8 @@ export async function getDict(rawLang) {
   if (memo.has(lang)) return memo.get(lang);
   let dict = resolveStatic(lang);
   if (!dict) dict = await machineTranslate(lang);
+  // Keep the product name consistent across every localized dictionary.
+  dict = { ...dict, brand: "Sotarix" };
   memo.set(lang, dict);
   return dict;
 }

@@ -7,7 +7,6 @@ export default async function LangHomePage({ params }) {
   return (
     <section className="home-wrap">
       <div className="home-simple">
-        <div className="home-badge"><span className="home-badge-dot" /><span>{tr.brand}</span></div>
         <div className="pr-hero-actions revealed" data-reveal="">
           <a className="btn btn-primary btn-lg" href={`/${lang}/purchase/`}>{tr.freeKey}</a>
           <a className="btn btn-glass btn-lg" href={`/${lang}/purchase/`}>{tr.purchase}</a>

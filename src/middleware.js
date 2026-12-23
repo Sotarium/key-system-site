@@ -1,37 +1,24 @@
 import { NextResponse } from "next/server";
 import { LANG_RE } from "./lib/i18n";
-import { LANG_INDEX, pickLangFromHeader } from "./lib/languages";
-
-const COOKIE = "ks_lang";
-const YEAR = 60 * 60 * 24 * 365;
-
-function cookieLang(req) {
-  const raw = String(req.cookies.get(COOKIE)?.value || "").toLowerCase();
-  return raw ? LANG_INDEX[raw] || null : null;
-}
+import { pickLangFromHeader } from "./lib/languages";
 
 export function middleware(req) {
   const { pathname, search } = req.nextUrl;
   const first = pathname.split("/").filter(Boolean)[0] || "";
 
-  // URL already carries a language: remember it so "/" returns here next time.
+  // If the URL already carries a language, leave it alone.
   if (first) {
     let seg = first;
     try {
       seg = decodeURIComponent(first);
     } catch {}
     if (LANG_RE.test(seg)) {
-      const res = NextResponse.next();
-      const code = LANG_INDEX[seg.toLowerCase()] || seg;
-      if (req.cookies.get(COOKIE)?.value !== code) {
-        res.cookies.set(COOKIE, code, { path: "/", maxAge: YEAR, sameSite: "lax" });
-      }
-      return res;
+      return NextResponse.next();
     }
   }
 
-  // No language in the URL: send visitors to their saved or browser language.
-  const lang = cookieLang(req) || pickLangFromHeader(req.headers.get("accept-language")) || "en";
+  // No language in the URL: use the browser's preferred language.
+  const lang = pickLangFromHeader(req.headers.get("accept-language")) || "en";
   const url = req.nextUrl.clone();
   url.pathname = `/${lang}${pathname === "/" ? "/" : pathname}`;
   if (!url.pathname.endsWith("/")) url.pathname += "/";

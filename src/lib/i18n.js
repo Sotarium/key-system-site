@@ -42,7 +42,7 @@ export function bannerTracking(lang) {
 }
 
 const BASE = {
-  brand: "KeySystem", pickPlan: "Pick your plan.", homeSub: "Claim a free key or upgrade for instant, uninterrupted access.",
+  brand: "Sotarix", pickPlan: "Pick your plan.", homeSub: "Claim a free key or upgrade for instant, uninterrupted access.",
   freeKey: "Free key", purchase: "Purchase", instant: "Instant", keyDelivery: "Key delivery",
   coinsLabel: "4 Coins", liveApi: "Live API", autoVerify: "Auto verification", allSubs: "All Subscriptions",
   days7: "7 Days", days30: "30 Days", lifetime: "Lifetime", from: "From", checkout: "Checkout",

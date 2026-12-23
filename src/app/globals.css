@@ -1366,3 +1366,151 @@ html, body {
   background: #060607;
   background-image: none;
 }
+/* Refined left-side Pay card with QR + segmented switcher */
+.pay-left-card {
+  padding: 22px;
+}
+
+.pay-seg-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #08080a;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  margin-bottom: 22px;
+}
+
+.pay-seg-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #71717a;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.pay-seg-item:hover {
+  color: #e4e4e7;
+}
+
+.pay-seg-item-on {
+  background: #17171b;
+  color: #ffffff;
+}
+
+.pay-seg-ico {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.pay-split {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+}
+
+.pay-qr-frame {
+  width: 168px;
+  height: 168px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pay-qr-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 6px;
+}
+
+.pay-details {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pay-detail-group {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.pay-detail-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #8e8e93;
+}
+
+.pay-detail-box {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #08080a;
+  color: #ffffff;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.pay-detail-box:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: #0c0c10;
+}
+
+.pay-detail-amount {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.pay-detail-addr {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: #d4d4d8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pay-detail-copy {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+@media (max-width: 640px) {
+  .pay-split {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .pay-details {
+    width: 100%;
+  }
+  .pay-seg-bar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

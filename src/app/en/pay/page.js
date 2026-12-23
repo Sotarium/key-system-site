@@ -10,10 +10,10 @@ const PLAN_MAP = {
 };
 
 const COINS = [
-  { id: "btc", name: "BTC", label: "Bitcoin", rate: 0.0000105, address: "bc1qexample000000000000000000000000000000", decimals: 6 },
-  { id: "eth", name: "ETH", label: "Ethereum", rate: 0.00031, address: "0x0000000000000000000000000000000000000000", decimals: 5 },
-  { id: "ltc", name: "LTC", label: "Litecoin", rate: 0.0112, address: "ltc1qexample000000000000000000000000000000", decimals: 4 },
-  { id: "sol", name: "SOL", label: "Solana", rate: 0.0062, address: "11111111111111111111111111111111", decimals: 4 },
+  { id: "btc", name: "BTC", label: "Bitcoin", uri: "bitcoin", rate: 0.0000105, address: "bc1qexample000000000000000000000000000000", decimals: 6 },
+  { id: "eth", name: "ETH", label: "Ethereum", uri: "ethereum", rate: 0.00031, address: "0x0000000000000000000000000000000000000000", decimals: 5 },
+  { id: "ltc", name: "LTC", label: "Litecoin", uri: "litecoin", rate: 0.0112, address: "ltc1qexample000000000000000000000000000000", decimals: 4 },
+  { id: "sol", name: "SOL", label: "Solana", uri: "solana", rate: 0.0062, address: "11111111111111111111111111111111", decimals: 4 },
 ];
 
 function MiniBanner({ text, fontSize, id }) {
@@ -95,6 +95,8 @@ function PayContent() {
 
   const coin = COINS.find((c) => c.id === coinId) || COINS[0];
   const cryptoAmount = (item.price * coin.rate).toFixed(coin.decimals);
+  const qrData = `${coin.uri}:${coin.address}?amount=${cryptoAmount}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&bgcolor=ffffff&color=000000&margin=6&data=${encodeURIComponent(qrData)}`;
 
   useEffect(() => {
     if (order) return;
@@ -136,55 +138,61 @@ function PayContent() {
       <div className="co-grid">
         <div className="co-left">
           {!order ? (
-            <>
-              <div className="co-card">
-                <h2 className="co-card-title">Select currency</h2>
-                <div className="pay-coin-tabs" style={{ marginBottom: 0 }}>
-                  {COINS.map((c) => (
+            <div className="co-card pay-left-card">
+              <div className="pay-seg-bar">
+                {COINS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`pay-seg-item ${coinId === c.id ? "pay-seg-item-on" : ""}`}
+                    onClick={() => setCoinId(c.id)}
+                  >
+                    <img src={`/assets/${c.id}.svg`} alt={c.name} className="pay-seg-ico" />
+                    <span>{c.name}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="pay-split">
+                <div className="pay-qr-frame">
+                  <img src={qrUrl} alt={`${coin.name} QR code`} className="pay-qr-img" />
+                </div>
+
+                <div className="pay-details">
+                  <div className="pay-detail-group">
+                    <div className="pay-detail-label">Amount ({coin.label})</div>
                     <button
-                      key={c.id}
                       type="button"
-                      className={`pay-coin-tab ${coinId === c.id ? "pay-coin-tab-on" : ""}`}
-                      onClick={() => setCoinId(c.id)}
+                      className="pay-detail-box"
+                      onClick={() => copyValue(cryptoAmount, "amount")}
                     >
-                      <img src={`/assets/${c.id}.svg`} alt={c.name} className="co-coin-img" />
-                      <span>{c.name}</span>
+                      <span className="pay-detail-amount">
+                        {cryptoAmount} {coin.name}
+                      </span>
+                      <span className="pay-detail-copy">
+                        {copiedField === "amount" ? "Copied" : "Copy"}
+                      </span>
                     </button>
-                  ))}
+                  </div>
+
+                  <div className="pay-detail-group">
+                    <div className="pay-detail-label">Wallet address</div>
+                    <button
+                      type="button"
+                      className="pay-detail-box"
+                      onClick={() => copyValue(coin.address, "address")}
+                    >
+                      <span className="pay-detail-addr">{coin.address}</span>
+                      <span className="pay-detail-copy">
+                        {copiedField === "address" ? "Copied" : "Copy"}
+                      </span>
+                    </button>
+                  </div>
+
+                  {error && <p className="co-error">{error}</p>}
                 </div>
               </div>
-
-              <div className="co-card">
-                <h2 className="co-card-title">Send {coin.label}</h2>
-
-                <label className="co-label">Amount</label>
-                <div className="key-row">
-                  <span className="key-value">
-                    {cryptoAmount} {coin.name}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-glass btn-sm"
-                    onClick={() => copyValue(cryptoAmount, "amount")}
-                  >
-                    {copiedField === "amount" ? "Copied" : "Copy"}
-                  </button>
-                </div>
-
-                <label className="co-label">Address</label>
-                <div className="key-row">
-                  <span className="key-value pay-addr">{coin.address}</span>
-                  <button
-                    type="button"
-                    className="btn btn-glass btn-sm"
-                    onClick={() => copyValue(coin.address, "address")}
-                  >
-                    {copiedField === "address" ? "Copied" : "Copy"}
-                  </button>
-                </div>
-                {error && <p className="co-error">{error}</p>}
-              </div>
-            </>
+            </div>
           ) : (
             <div className="co-card">
               <h2 className="co-card-title">Your license key</h2>

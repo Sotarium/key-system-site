@@ -21,6 +21,23 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function CopyIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="9" width="13" height="13" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
+
 export default function AdminUploadView() {
   const [checking, setChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
@@ -28,27 +45,27 @@ export default function AdminUploadView() {
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
   const inputRefs = useRef([]);
   const fileInputRef = useRef(null);
+  const [showModal, setShowModal] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [search, setSearch] = useState("");
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [file, setFile] = useState(null);
   const [scripts, setScripts] = useState([]);
-  const [events, setEvents] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [copiedId, setCopiedId] = useState("");
+  const [copiedKey, setCopiedKey] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
 
   async function loadData() {
-    const [{ data: scriptRows, error: scriptError }, { data: eventRows }] = await Promise.all([
-      supabase.from("sotarix_scripts").select("id,slug,name,enabled,current_build_id,created_at,updated_at").order("updated_at", { ascending: false }),
-      supabase.from("sotarix_audit_events").select("id,event_type,script_id,actor_email,metadata,created_at").order("created_at", { ascending: false }).limit(20),
-    ]);
+    const { data: scriptRows, error: scriptError } = await supabase
+      .from("sotarix_scripts")
+      .select("id,slug,name,enabled,current_build_id,created_at,updated_at")
+      .order("updated_at", { ascending: false });
     if (scriptError) throw scriptError;
     setScripts(scriptRows || []);
-    setEvents(eventRows || []);
   }
 
   useEffect(() => {
@@ -66,6 +83,15 @@ export default function AdminUploadView() {
     if (!authenticated) return;
     loadData().catch((e) => setError(e.message));
   }, [authenticated]);
+
+  useEffect(() => {
+    if (!showModal) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setShowModal(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showModal]);
 
   async function submitCode(rawCode) {
     const clean = String(rawCode || "").replace(/\D/g, "").slice(0, 6);
@@ -157,18 +183,16 @@ export default function AdminUploadView() {
     setFile(candidate);
   }
 
-  async function copyUrl(script) {
-    const url = `${origin}/api/script/${script.slug}`;
-    await navigator.clipboard.writeText(url);
-    setCopiedId(script.id);
-    setTimeout(() => setCopiedId(""), 1500);
+  async function copyText(text, key) {
+    await navigator.clipboard.writeText(text);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(""), 1500);
   }
 
   async function signOut() {
     await fetch("/api/upload-auth/", { method: "DELETE" });
     setAuthenticated(false);
     setScripts([]);
-    setEvents([]);
     setMessage("");
     setError("");
   }
@@ -205,6 +229,7 @@ export default function AdminUploadView() {
       setFile(null);
       setName("");
       setSlug("");
+      setShowModal(false);
       setMessage(`Uploaded /${safeSlug} (v${version})`);
       await loadData();
     } catch (e) {
@@ -302,58 +327,200 @@ export default function AdminUploadView() {
     );
   }
 
-  return (
-    <div className="console-page">
-      <header className="console-nav">
-        <div className="console-nav-left">
-          <span className="console-brand">Sotarix</span>
-          <span className="console-slash">/</span>
-          <span className="console-section">Scripts</span>
-        </div>
-        <button className="console-lock-btn" type="button" onClick={signOut}>
-          Lock
-        </button>
-      </header>
+  const totalCount = scripts.length;
+  const activeCount = scripts.filter((s) => s.enabled).length;
+  const privateCount = totalCount - activeCount;
+  const q = search.trim().toLowerCase();
+  const filtered = q
+    ? scripts.filter((s) => (s.name || "").toLowerCase().includes(q) || (s.slug || "").toLowerCase().includes(q))
+    : scripts;
 
-      <main className="console-body">
-        {(message || error) && (
-          <div className={`console-banner ${error ? "console-banner-err" : "console-banner-ok"}`}>
+  return (
+    <div className="sc-page">
+      <div className="sc-wrap">
+        <div className="sc-topbar">
+          <span className="sc-brand">Sotarix</span>
+          <button type="button" className="sc-lock" onClick={signOut}>Lock</button>
+        </div>
+
+        <header className="sc-head">
+          <div>
+            <h1 className="sc-title">Scripts</h1>
+            <p className="sc-sub">Manage your uploaded scripts, toggle access, and copy each script&apos;s loadstring.</p>
+          </div>
+          <button
+            type="button"
+            className="sc-new-btn"
+            onClick={() => { setError(""); setShowModal(true); }}
+          >
+            + New script
+          </button>
+        </header>
+
+        {(message || error) && !showModal && (
+          <div className={`sc-toast ${error ? "sc-toast-err" : "sc-toast-ok"}`}>
             <span>{error || message}</span>
-            <button type="button" className="console-banner-x" onClick={() => { setError(""); setMessage(""); }}>×</button>
+            <button type="button" onClick={() => { setError(""); setMessage(""); }}>×</button>
           </div>
         )}
 
-        <div className="console-grid">
-          <form className="console-panel" onSubmit={uploadScript}>
-            <div className="console-panel-head">
-              <h2>New build</h2>
+        <div className="sc-stats">
+          <div className="sc-stat">
+            <span className="sc-stat-label">Total scripts</span>
+            <strong className="sc-stat-val">{totalCount}</strong>
+            <span className="sc-stat-foot">Uploaded to console</span>
+          </div>
+          <div className="sc-stat">
+            <span className="sc-stat-label">Active</span>
+            <strong className="sc-stat-val">{activeCount}</strong>
+            <span className="sc-stat-foot">Published and live</span>
+          </div>
+          <div className="sc-stat">
+            <span className="sc-stat-label">Private</span>
+            <strong className="sc-stat-val">{privateCount}</strong>
+            <span className="sc-stat-foot">Hidden from players</span>
+          </div>
+        </div>
+
+        <div className="sc-toolbar">
+          <div>
+            <h2 className="sc-section-title">Your scripts</h2>
+            <p className="sc-section-sub">
+              {totalCount} {totalCount === 1 ? "script" : "scripts"} · {activeCount} active
+            </p>
+          </div>
+          <div className="sc-search-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="search"
+              placeholder="Search scripts..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="sc-empty">
+            <p>{totalCount === 0 ? "No scripts uploaded yet." : "No scripts match your search."}</p>
+            {totalCount === 0 && (
+              <button type="button" className="sc-new-btn" onClick={() => setShowModal(true)}>
+                + New script
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="sc-grid">
+            {filtered.map((script) => {
+              const endpoint = `${origin}/api/script/${script.slug}`;
+              const loadstring = `loadstring(game:HttpGet("${endpoint}"))()`;
+              const slugKey = `slug:${script.id}`;
+              const lsKey = `ls:${script.id}`;
+              return (
+                <article className="sc-card" key={script.id}>
+                  <div className="sc-card-top">
+                    <h3 className="sc-card-name">{script.name}</h3>
+                    <span className={`sc-badge ${script.enabled ? "sc-badge-live" : ""}`}>
+                      <span className={`sc-dot ${script.enabled ? "sc-dot-live" : ""}`} />
+                      {script.enabled ? "Active" : "Private"}
+                    </span>
+                  </div>
+
+                  <div className="sc-slug-box">
+                    <div className="sc-slug-text">
+                      <span className="sc-micro">SCRIPT SLUG</span>
+                      <code>/{script.slug}</code>
+                    </div>
+                    <button
+                      type="button"
+                      className="sc-copy-icon"
+                      onClick={() => copyText(`/${script.slug}`, slugKey)}
+                      aria-label="Copy slug"
+                    >
+                      {copiedKey === slugKey ? <CheckIcon /> : <CopyIcon />}
+                    </button>
+                  </div>
+
+                  <div className="sc-ls-group">
+                    <span className="sc-micro">PLAYER LOADSTRING</span>
+                    <div className="sc-ls-row">
+                      <code className="sc-ls-code">{loadstring}</code>
+                      <button
+                        type="button"
+                        className="sc-copy-icon"
+                        onClick={() => copyText(loadstring, lsKey)}
+                        aria-label="Copy loadstring"
+                      >
+                        {copiedKey === lsKey ? <CheckIcon /> : <CopyIcon />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="sc-card-foot">
+                    {script.enabled ? (
+                      <button
+                        type="button"
+                        className="sc-config-btn"
+                        disabled={busy}
+                        onClick={() => unpublish(script)}
+                      >
+                        Disable script
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="sc-config-btn sc-config-primary"
+                        disabled={busy}
+                        onClick={() => publish(script)}
+                      >
+                        Publish script
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {showModal && (
+        <div className="sc-modal-bg" onClick={() => setShowModal(false)}>
+          <form className="sc-modal" onClick={(e) => e.stopPropagation()} onSubmit={uploadScript}>
+            <div className="sc-modal-head">
+              <h2>New script</h2>
+              <button type="button" className="sc-modal-x" onClick={() => setShowModal(false)}>×</button>
             </div>
 
-            <div className="console-field">
-              <label htmlFor="s-name">Name</label>
+            <div className="sc-field">
+              <label htmlFor="m-name">Script name</label>
               <input
-                id="s-name"
+                id="m-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="My script"
+                placeholder="Sotarium"
+                autoFocus
               />
             </div>
 
-            <div className="console-field">
-              <label htmlFor="s-slug">Slug</label>
+            <div className="sc-field">
+              <label htmlFor="m-slug">Script slug</label>
               <div className="console-slug-wrap">
                 <span className="console-slug-prefix">/</span>
                 <input
-                  id="s-slug"
+                  id="m-slug"
                   value={slug}
                   onChange={(e) => setSlug(cleanSlug(e.target.value))}
-                  placeholder={cleanSlug(name) || "guiscript"}
+                  placeholder={cleanSlug(name) || "sotarium"}
                 />
               </div>
             </div>
 
-            <div className="console-field">
-              <label>Source file</label>
+            <div className="sc-field">
+              <label>Lua source</label>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -386,86 +553,17 @@ export default function AdminUploadView() {
               </div>
             </div>
 
-            <button className="console-submit" disabled={busy || !file} type="submit">
-              {busy ? "Uploading…" : "Upload build"}
-            </button>
+            {error && <div className="auth2-err">{error}</div>}
+
+            <div className="sc-modal-actions">
+              <button type="button" className="sc-config-btn" onClick={() => setShowModal(false)}>Cancel</button>
+              <button type="submit" className="sc-new-btn" disabled={busy || !file}>
+                {busy ? "Uploading…" : "Upload script"}
+              </button>
+            </div>
           </form>
-
-          <section className="console-panel">
-            <div className="console-panel-head">
-              <h2>Scripts</h2>
-              <span className="console-count">{scripts.length}</span>
-            </div>
-
-            {scripts.length === 0 ? (
-              <div className="console-empty">No scripts yet</div>
-            ) : (
-              <div className="console-list">
-                {scripts.map((script) => (
-                  <div className="console-row" key={script.id}>
-                    <div className="console-row-main">
-                      <div className="console-row-title">
-                        <span className={`console-dot ${script.enabled ? "console-dot-live" : ""}`} />
-                        <strong>{script.name}</strong>
-                      </div>
-                      <span className="console-row-slug">/{script.slug}</span>
-                    </div>
-                    <div className="console-row-actions">
-                      {script.enabled && (
-                        <button
-                          type="button"
-                          className="console-btn-ghost"
-                          onClick={() => copyUrl(script)}
-                        >
-                          {copiedId === script.id ? "Copied" : "Copy URL"}
-                        </button>
-                      )}
-                      {script.enabled ? (
-                        <button
-                          type="button"
-                          className="console-btn-ghost"
-                          disabled={busy}
-                          onClick={() => unpublish(script)}
-                        >
-                          Disable
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="console-btn-solid"
-                          disabled={busy}
-                          onClick={() => publish(script)}
-                        >
-                          Publish
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
         </div>
-
-        <section className="console-activity">
-          <div className="console-activity-head">
-            <span>Activity</span>
-            <span className="console-count">{events.length}</span>
-          </div>
-          {events.length === 0 ? (
-            <div className="console-activity-empty">No activity yet</div>
-          ) : (
-            <div className="console-activity-list">
-              {events.slice(0, 10).map((ev) => (
-                <div className="console-activity-row" key={ev.id}>
-                  <span className="console-activity-type">{ev.event_type}</span>
-                  <time>{new Date(ev.created_at).toLocaleString()}</time>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </main>
+      )}
     </div>
   );
 }

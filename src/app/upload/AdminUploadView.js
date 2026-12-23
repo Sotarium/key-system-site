@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 
 const ADMIN_EMAIL = "thebancantstop@gmail.com";
@@ -18,7 +18,8 @@ export default function AdminUploadView() {
   const [checking, setChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [configured, setConfigured] = useState(true);
-  const [code, setCode] = useState("");
+  const [digits, setDigits] = useState(["", "", "", "", "", ""]);
+  const inputRefs = useRef([]);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [file, setFile] = useState(null);
@@ -56,11 +57,10 @@ export default function AdminUploadView() {
     loadData().catch((e) => setError(e.message));
   }, [authenticated]);
 
-  async function verifyCode(event) {
-    event.preventDefault();
-    const clean = code.replace(/\D/g, "").slice(0, 6);
+  async function submitCode(rawCode) {
+    const clean = String(rawCode || "").replace(/\D/g, "").slice(0, 6);
     if (clean.length !== 6) {
-      setError("Enter the 6-digit code from Google Authenticator.");
+      setError("Enter all 6 digits.");
       return;
     }
     setBusy(true);
@@ -74,17 +74,73 @@ export default function AdminUploadView() {
       });
       const data = await res.json();
       if (!res.ok || !data?.ok) {
-        setError(data?.error || "Invalid authenticator code.");
-        setCode("");
+        setError(data?.error || "Invalid code.");
+        setDigits(["", "", "", "", "", ""]);
+        inputRefs.current[0]?.focus();
         return;
       }
-      setCode("");
+      setDigits(["", "", "", "", "", ""]);
       setAuthenticated(true);
     } catch {
       setError("Verification failed.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleDigitChange(index, value) {
+    const cleaned = value.replace(/\D/g, "");
+    if (!cleaned) {
+      const next = [...digits];
+      next[index] = "";
+      setDigits(next);
+      return;
+    }
+    if (error) setError("");
+    const next = [...digits];
+    if (cleaned.length > 1) {
+      for (let i = 0; i < cleaned.length && index + i < 6; i += 1) {
+        next[index + i] = cleaned[i];
+      }
+      setDigits(next);
+      const focusIdx = Math.min(index + cleaned.length, 5);
+      inputRefs.current[focusIdx]?.focus();
+      if (next.every((d) => d !== "")) submitCode(next.join(""));
+      return;
+    }
+    next[index] = cleaned;
+    setDigits(next);
+    if (index < 5) {
+      inputRefs.current[index + 1]?.focus();
+    } else if (next.every((d) => d !== "")) {
+      submitCode(next.join(""));
+    }
+  }
+
+  function handleDigitKeyDown(index, event) {
+    if (event.key === "Backspace" && !digits[index] && index > 0) {
+      event.preventDefault();
+      const next = [...digits];
+      next[index - 1] = "";
+      setDigits(next);
+      inputRefs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowLeft" && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowRight" && index < 5) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handlePaste(event) {
+    const text = (event.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+    if (!text) return;
+    event.preventDefault();
+    const next = ["", "", "", "", "", ""];
+    for (let i = 0; i < text.length; i += 1) next[i] = text[i];
+    setDigits(next);
+    if (error) setError("");
+    inputRefs.current[Math.min(text.length, 5)]?.focus();
+    if (text.length === 6) submitCode(text);
   }
 
   async function signOut() {
@@ -165,49 +221,73 @@ export default function AdminUploadView() {
 
   if (checking) {
     return (
-      <section className="admin-shell">
-        <div className="admin-auth-card">
-          <div className="admin-auth-brand"><span className="admin-auth-mark">S</span><span>Sotarix</span></div>
-          <div className="admin-kicker">Private console</div>
-          <h1>Checking access…</h1>
+      <section className="auth2-wrap">
+        <div className="auth2-card">
+          <div className="auth2-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+          </div>
+          <p className="auth2-sub" style={{ marginTop: 14 }}>Checking access…</p>
         </div>
       </section>
     );
   }
 
   if (!authenticated) {
+    const filled = digits.every((d) => d !== "");
     return (
-      <section className="admin-shell">
-        <div className="admin-auth-card">
-          <div className="admin-auth-brand"><span className="admin-auth-mark">S</span><span>Sotarix</span></div>
-          <div className="admin-kicker">Private console</div>
-          <h1>Authenticator required.</h1>
-          <p>Enter the 6-digit code from your Google Authenticator app to unlock the upload console.</p>
-          <div className="admin-auth-trust"><span className="admin-trust-dot" /> Google Authenticator 2FA</div>
-          <form className="admin-form" onSubmit={verifyCode}>
-            <label>
-              6-digit code
-              <input
-                className="admin-code-input"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                placeholder="000000"
-                value={code}
-                onChange={(e) => {
-                  setCode(e.target.value.replace(/\D/g, "").slice(0, 6));
-                  if (error) setError("");
-                }}
-              />
-            </label>
-            <button className="admin-primary admin-submit" type="submit" disabled={busy || !configured}>
-              {busy ? "Verifying…" : "Unlock console"}
+      <section className="auth2-wrap">
+        <div className="auth2-card">
+          <div className="auth2-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+          </div>
+          <h1 className="auth2-title">Verification</h1>
+          <p className="auth2-sub">Enter the 6-digit code from Google Authenticator</p>
+
+          <form
+            className="auth2-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitCode(digits.join(""));
+            }}
+          >
+            <div className="otp-row" onPaste={handlePaste}>
+              {digits.map((d, i) => (
+                <input
+                  key={i}
+                  ref={(el) => { inputRefs.current[i] = el; }}
+                  className={`otp-box${error ? " otp-box-err" : ""}${d ? " otp-box-filled" : ""}`}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete={i === 0 ? "one-time-code" : "off"}
+                  maxLength={1}
+                  autoFocus={i === 0}
+                  value={d}
+                  disabled={busy || !configured}
+                  onChange={(e) => handleDigitChange(i, e.target.value)}
+                  onKeyDown={(e) => handleDigitKeyDown(i, e)}
+                  aria-label={`Digit ${i + 1}`}
+                />
+              ))}
+            </div>
+
+            {!configured && <div className="auth2-err">TOTP_SECRET is not configured on this server.</div>}
+            {error && <div className="auth2-err">{error}</div>}
+            {message && <div className="auth2-ok">{message}</div>}
+
+            <button
+              className="auth2-btn"
+              type="submit"
+              disabled={busy || !configured || !filled}
+            >
+              {busy ? "Verifying…" : "Continue"}
             </button>
           </form>
-          {!configured && <div className="admin-error">TOTP_SECRET is not set on this server yet.</div>}
-          {message && <div className="admin-success">{message}</div>}
-          {error && <div className="admin-error">{error}</div>}
         </div>
       </section>
     );

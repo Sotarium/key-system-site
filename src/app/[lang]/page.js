@@ -9,7 +9,7 @@ export default async function LangHomePage({ params }) {
       <div className="home-simple">
         <h1 className="home-brand">Sotarix</h1>
         <div className="pr-hero-actions revealed" data-reveal="">
-          <a className="btn btn-primary btn-lg" href={`/${lang}/purchase/`}>{tr.freeKey}</a>
+          <a className="btn btn-primary btn-lg" href={`/${lang}/booster/`}>{tr.freeKey}</a>
           <a className="btn btn-glass btn-lg" href={`/${lang}/purchase/`}>{tr.purchase}</a>
         </div>
       </div>

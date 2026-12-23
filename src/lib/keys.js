@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 const DEFAULT_SUPABASE_URL = "https://yftzbdlfbsincnotmsqv.supabase.co";
 const KEY_TABLE = "sotarix_license_keys";
 const ORDER_TABLE = "sotarix_payment_orders";
+const LOCKR_SESSION_TABLE = "sotarix_lockr_sessions";
 
 export const PLAN_DURATION_HOURS = {
   Free: 24,
@@ -145,6 +146,70 @@ export function checkoutTokenMatches(storedHash, token) {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
+export function hashLockrState(state) {
+  return crypto.createHash("sha256").update(String(state || "")).digest("hex");
+}
+
+export async function countRecentLockrSessions(requestIpHash, since) {
+  if (!requestIpHash) return 0;
+  const params = new URLSearchParams({
+    select: "id",
+    request_ip_hash: `eq.${requestIpHash}`,
+    created_at: `gte.${since}`,
+    limit: "5",
+  });
+  const rows = await supabaseRequest(`${LOCKR_SESSION_TABLE}?${params.toString()}`);
+  return Array.isArray(rows) ? rows.length : 0;
+}
+
+export async function createLockrSession({ stateHash, locale, requestIpHash, expiresAt }) {
+  const rows = await supabaseRequest(LOCKR_SESSION_TABLE, {
+    method: "POST",
+    body: {
+      state_hash: stateHash,
+      locale,
+      request_ip_hash: requestIpHash || null,
+      status: "pending",
+      expires_at: expiresAt,
+    },
+    prefer: "return=representation",
+  });
+  if (!Array.isArray(rows) || !rows[0]) throw new Error("Could not create the Lockr attempt.");
+  return rows[0];
+}
+
+export async function attachLockrLink(stateHash, linkId, expiresAt) {
+  const params = new URLSearchParams({ state_hash: `eq.${stateHash}`, status: "eq.pending" });
+  const rows = await supabaseRequest(`${LOCKR_SESSION_TABLE}?${params.toString()}`, {
+    method: "PATCH",
+    body: { link_id: linkId, expires_at: expiresAt },
+    prefer: "return=representation",
+  });
+  if (!Array.isArray(rows) || !rows[0]) throw new Error("Could not attach the Lockr link to its attempt.");
+  return rows[0];
+}
+
+export async function getLockrSessionByStateHash(stateHash) {
+  const params = new URLSearchParams({
+    select: "id,state_hash,link_id,locale,status,expires_at",
+    state_hash: `eq.${stateHash}`,
+    limit: "1",
+  });
+  const rows = await supabaseRequest(`${LOCKR_SESSION_TABLE}?${params.toString()}`);
+  return Array.isArray(rows) ? rows[0] || null : null;
+}
+
+export async function markLockrSessionCompleted(sessionId) {
+  const params = new URLSearchParams({ id: `eq.${sessionId}` });
+  const rows = await supabaseRequest(`${LOCKR_SESSION_TABLE}?${params.toString()}`, {
+    method: "PATCH",
+    body: { status: "completed", completed_at: new Date().toISOString() },
+    prefer: "return=representation",
+  });
+  if (!Array.isArray(rows) || !rows[0]) throw new Error("Could not finalize the Lockr attempt.");
+  return rows[0];
+}
+
 async function findLicenseByPayment(paymentId) {
   const params = new URLSearchParams({
     select: "license_key,plan,is_lifetime,expires_at,payment_id",
@@ -153,6 +218,50 @@ async function findLicenseByPayment(paymentId) {
   });
   const rows = await supabaseRequest(`${KEY_TABLE}?${params.toString()}`);
   return Array.isArray(rows) ? rows[0] || null : null;
+}
+
+async function findLicenseByLockrSession(sessionId) {
+  const params = new URLSearchParams({
+    select: "license_key,plan,is_lifetime,expires_at,lockr_session_id",
+    lockr_session_id: `eq.${sessionId}`,
+    limit: "1",
+  });
+  const rows = await supabaseRequest(`${KEY_TABLE}?${params.toString()}`);
+  return Array.isArray(rows) ? rows[0] || null : null;
+}
+
+export async function getLockrFreeKeyBySession(sessionId) {
+  const row = await findLicenseByLockrSession(sessionId);
+  return row ? mapLicense(row) : null;
+}
+
+export async function getOrCreateLockrFreeKey(session) {
+  if (!session?.id || !session?.link_id) throw new Error("Invalid Lockr session.");
+  const existing = await findLicenseByLockrSession(session.id);
+  if (existing) return mapLicense(existing);
+
+  const plan = "Free";
+  const expiresAt = new Date(Date.now() + PLAN_DURATION_HOURS.Free * 3600 * 1000).toISOString();
+  const licenseKey = `KEY-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
+  const inserted = await supabaseRequest(`${KEY_TABLE}?on_conflict=lockr_session_id`, {
+    method: "POST",
+    body: {
+      license_key: licenseKey,
+      payment_id: null,
+      lockr_session_id: session.id,
+      source: "lockr",
+      plan,
+      is_lifetime: false,
+      created_at: new Date().toISOString(),
+      expires_at: expiresAt,
+    },
+    prefer: "resolution=ignore-duplicates,return=representation",
+  });
+  if (Array.isArray(inserted) && inserted[0]) return mapLicense(inserted[0]);
+
+  const concurrent = await findLicenseByLockrSession(session.id);
+  if (concurrent) return mapLicense(concurrent);
+  throw new Error("Could not issue the verified Lockr key.");
 }
 
 export async function getOrCreateOrderKey(paymentId) {
@@ -176,6 +285,7 @@ export async function getOrCreateOrderKey(paymentId) {
       body: {
         license_key: licenseKey,
         payment_id: String(paymentId),
+        source: "nowpayments",
         plan,
         is_lifetime: lifetime,
         created_at: new Date().toISOString(),

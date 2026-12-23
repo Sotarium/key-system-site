@@ -1747,3 +1747,23 @@ html, body {
   background: #000000 !important;
   background-image: none !important;
 }
+html, body {
+  background: #111113 !important;
+  background-image: none !important;
+}
+
+.pay-flat-coins { display: flex; gap: 8px; flex-wrap: wrap; }
+.pay-flat-coin {
+  flex: 1; min-width: 82px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0d0d10;
+  color: #a1a1aa; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.pay-flat-coin-on { border-color: #ffffff; color: #ffffff; background: #18181c; }
+.pay-readonly { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; }
+.pay-flat-addr { display: flex; gap: 8px; }
+.pay-flat-copy {
+  flex-shrink: 0; height: 44px; padding: 0 18px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: #18181c; color: #ffffff;
+  font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.pay-flat-copy:hover { background: #232329; }

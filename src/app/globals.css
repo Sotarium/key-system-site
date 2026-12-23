@@ -1780,6 +1780,14 @@ html, body {
 }
 
 /* ===== Minimal home ===== */
+.home-brand {
+  margin: 0 0 18px;
+  color: #ffffff;
+  font-size: clamp(30px, 4vw, 48px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
 .home-simple {
   display: flex;
   flex-direction: column;

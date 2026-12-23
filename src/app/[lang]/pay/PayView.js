@@ -1,14 +1,14 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { bannerTracking } from "@/lib/i18n";
 import { fmtMoney } from "@/lib/format";
 
 const COINS = [
-  { id: "btc", name: "BTC", rate: 0.0000105, address: "bc1qexample000000000000000000000000000000", decimals: 6 },
-  { id: "eth", name: "ETH", rate: 0.00031, address: "0x0000000000000000000000000000000000000000", decimals: 5 },
-  { id: "ltc", name: "LTC", rate: 0.0112, address: "ltc1qexample000000000000000000000000000000", decimals: 4 },
-  { id: "sol", name: "SOL", rate: 0.0062, address: "11111111111111111111111111111111", decimals: 4 },
+  { id: "btc", name: "BTC" },
+  { id: "eth", name: "ETH" },
+  { id: "ltc", name: "LTC" },
+  { id: "sol", name: "SOL" },
 ];
 
 function MiniBanner({ text, fontSize, id, tracking }) {
@@ -29,8 +29,17 @@ function MiniBanner({ text, fontSize, id, tracking }) {
   );
 }
 
-function fmtT(sec) { return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`; }
-function fmtR(sec) { const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60); return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`; }
+function fmtT(sec) {
+  return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+}
+
+function fmtR(sec, isLifetime) {
+  if (isLifetime || sec < 0) return "Lifetime";
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
 
 function safeLocale(lang) {
   try {
@@ -45,7 +54,7 @@ function PayContent({ lang, tr, money }) {
   const tracking = bannerTracking(lang);
   const locale = safeLocale(lang);
   const planMap = {
-    "7days": { id: "7days", title: tr.days7, plan: "Free", price: 5.99, fontSize: 130 },
+    "7days": { id: "7days", title: tr.days7, plan: "7 Days", price: 5.99, fontSize: 130 },
     "30days": { id: "30days", title: tr.days30, plan: "Pro", price: 12.99, fontSize: 118 },
     lifetime: { id: "lifetime", title: tr.lifetime, plan: "Lifetime", price: 22.99, fontSize: 112 },
   };
@@ -55,9 +64,47 @@ function PayContent({ lang, tr, money }) {
   const [secs, setSecs] = useState(900);
   const [copied, setCopied] = useState("");
   const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState("");
+  const [invoice, setInvoice] = useState(null);
+  const [payStatus, setPayStatus] = useState("waiting");
   const [order, setOrder] = useState(null);
   const coin = COINS.find((c) => c.id === coinId) || COINS[0];
-  const amt = (item.price * coin.rate).toFixed(coin.decimals);
+
+  const createInvoice = useCallback(async (selectedCoin) => {
+    setCreating(true);
+    setError("");
+    setInvoice(null);
+    setPayStatus("waiting");
+    try {
+      const r = await fetch("/api/nowpayments/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId: item.id, payCurrency: selectedCoin, email }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) {
+        setError(d.error || "Failed to create crypto payment.");
+        return;
+      }
+      setInvoice(d);
+      setPayStatus(d.status || "waiting");
+      if (d.expirationEstimateDate) {
+        const left = Math.max(0, Math.floor((new Date(d.expirationEstimateDate).getTime() - Date.now()) / 1000));
+        if (left > 0) setSecs(left);
+      } else {
+        setSecs(900);
+      }
+    } catch {
+      setError("Network error while creating payment.");
+    } finally {
+      setCreating(false);
+    }
+  }, [item.id, email]);
+
+  useEffect(() => {
+    if (!order) createInvoice(coinId);
+  }, [coinId, createInvoice, order]);
 
   useEffect(() => {
     if (order) return;
@@ -65,14 +112,44 @@ function PayContent({ lang, tr, money }) {
     return () => clearInterval(i);
   }, [order]);
 
-  async function cp(v, f) { await navigator.clipboard.writeText(v); setCopied(f); setTimeout(() => setCopied(""), 1500); }
-  async function confirm() {
-    setBusy(true);
+  const checkStatus = useCallback(async (manual = false) => {
+    if (!invoice?.paymentId || !invoice?.checkoutToken || order) return;
+    if (manual) setBusy(true);
     try {
-      const r = await fetch("/api/key/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: item.plan }) });
+      const r = await fetch(`/api/nowpayments/status?paymentId=${encodeURIComponent(invoice.paymentId)}`, {
+        headers: { "x-checkout-token": invoice.checkoutToken },
+        cache: "no-store",
+      });
       const d = await r.json();
-      if (d.ok) setOrder(d);
-    } finally { setBusy(false); }
+      if (!r.ok || !d.ok) {
+        if (manual) setError(d.error || "Failed to check payment status.");
+        return;
+      }
+      setPayStatus(d.status || "waiting");
+      if (d.paid && d.key) {
+        setOrder(d);
+        setError("");
+      } else if (manual) {
+        setError(`Payment status: ${d.status || "waiting"}`);
+      }
+    } catch {
+      if (manual) setError("Could not check payment status.");
+    } finally {
+      if (manual) setBusy(false);
+    }
+  }, [invoice, order]);
+
+  useEffect(() => {
+    if (!invoice?.paymentId || !invoice?.checkoutToken || order) return;
+    const i = setInterval(() => checkStatus(false), 10000);
+    return () => clearInterval(i);
+  }, [invoice, order, checkStatus]);
+
+  async function cp(v, f) {
+    if (!v) return;
+    await navigator.clipboard.writeText(String(v));
+    setCopied(f);
+    setTimeout(() => setCopied(""), 1500);
   }
 
   return (
@@ -85,18 +162,31 @@ function PayContent({ lang, tr, money }) {
               <div className="co-label" style={{ marginTop: 0 }}>{tr.currency}</div>
               <div className="pay-flat-coins">
                 {COINS.map((c) => (
-                  <button key={c.id} type="button" className={`pay-flat-coin ${coinId === c.id ? "pay-flat-coin-on" : ""}`} onClick={() => setCoinId(c.id)}>
+                  <button key={c.id} type="button" className={`pay-flat-coin ${coinId === c.id ? "pay-flat-coin-on" : ""}`} onClick={() => setCoinId(c.id)} disabled={creating}>
                     <img src={`/assets/${c.id}.svg`} alt={c.name} className="co-coin-img" /><span>{c.name}</span>
                   </button>
                 ))}
               </div>
               <div className="co-label">{tr.amount}</div>
-              <input className="co-input pay-readonly" readOnly value={`${amt} ${coin.name}`} onClick={() => cp(amt, "amount")} />
+              <input
+                className="co-input pay-readonly"
+                readOnly
+                value={creating ? tr.creating : invoice ? `${invoice.payAmount} ${String(invoice.payCurrency || coin.name).toUpperCase()}` : "—"}
+                onClick={() => invoice && cp(invoice.payAmount, "amount")}
+              />
               <div className="co-label">{tr.address}</div>
               <div className="pay-flat-addr">
-                <input className="co-input pay-readonly" readOnly value={coin.address} onClick={() => cp(coin.address, "addr")} />
-                <button type="button" className="pay-flat-copy" onClick={() => cp(coin.address, "addr")}>{copied === "addr" ? tr.copied : tr.copy}</button>
+                <input
+                  className="co-input pay-readonly"
+                  readOnly
+                  value={creating ? tr.creating : invoice?.payAddress || "—"}
+                  onClick={() => invoice?.payAddress && cp(invoice.payAddress, "addr")}
+                />
+                <button type="button" className="pay-flat-copy" onClick={() => cp(invoice?.payAddress, "addr")} disabled={!invoice?.payAddress}>
+                  {copied === "addr" ? tr.copied : tr.copy}
+                </button>
               </div>
+              {error && <p className="co-error" style={{ marginTop: 12 }}>{error}</p>}
             </div>
           ) : (
             <div className="co-card">
@@ -109,11 +199,15 @@ function PayContent({ lang, tr, money }) {
                 <div>
                   <div className="lic-small">{tr.license}</div>
                   <div className="lic-big">{tr.activeLicense}</div>
-                  <div className="lic-small">{tr.validUntil} {new Date(order.expiresAt).toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric" })}</div>
+                  <div className="lic-small">
+                    {order.isLifetime
+                      ? "Lifetime Access"
+                      : `${tr.validUntil} ${new Date(order.expiresAt).toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric" })}`}
+                  </div>
                 </div>
                 <div className="lic-right">
                   <div className="lic-small">{tr.timeRemaining}</div>
-                  <div className="lic-big">{fmtR(order.timeLeftSeconds)}</div>
+                  <div className="lic-big">{fmtR(order.timeLeftSeconds, order.isLifetime)}</div>
                 </div>
               </div>
             </div>
@@ -128,9 +222,14 @@ function PayContent({ lang, tr, money }) {
             </div>
             <div className="co-divider" />
             {email && <div className="co-row" style={{ marginBottom: 10 }}><span className="co-row-label">{tr.email}</span><span className="co-row-val">{email}</span></div>}
-            <div className="co-row"><span className="co-row-label">{order ? tr.status : tr.timeLeft}</span><span className="co-row-val">{order ? tr.paid : fmtT(secs)}</span></div>
+            <div className="co-row" style={{ marginBottom: 10 }}><span className="co-row-label">{tr.status}</span><span className="co-row-val">{order ? tr.paid : payStatus}</span></div>
+            {!order && <div className="co-row"><span className="co-row-label">{tr.timeLeft}</span><span className="co-row-val">{fmtT(secs)}</span></div>}
             <div className="co-row co-row-total"><span className="co-total-label">{tr.total}</span><span className="co-total-val">{fmtMoney(item.price, money)}</span></div>
-            {!order && <button type="button" className="co-pay-btn" onClick={confirm} disabled={busy}>{busy ? tr.checking : tr.sentPayment}</button>}
+            {!order && (
+              <button type="button" className="co-pay-btn" onClick={() => checkStatus(true)} disabled={busy || creating || !invoice}>
+                {busy ? tr.checking : tr.sentPayment}
+              </button>
+            )}
           </div>
         </aside>
       </div>

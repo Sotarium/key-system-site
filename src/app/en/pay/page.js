@@ -10,10 +10,10 @@ const PLAN_MAP = {
 };
 
 const COINS = [
-  { id: "btc", name: "BTC", label: "Bitcoin", rate: 0.0000105, address: "bc1qexample000000000000000000000000000000", decimals: 6 },
-  { id: "eth", name: "ETH", label: "Ethereum", rate: 0.00031, address: "0x0000000000000000000000000000000000000000", decimals: 5 },
-  { id: "ltc", name: "LTC", label: "Litecoin", rate: 0.0112, address: "ltc1qexample000000000000000000000000000000", decimals: 4 },
-  { id: "sol", name: "SOL", label: "Solana", rate: 0.0062, address: "11111111111111111111111111111111", decimals: 4 },
+  { id: "btc", name: "BTC", network: "Bitcoin", rate: 0.0000105, address: "bc1qexample000000000000000000000000000000", decimals: 6 },
+  { id: "eth", name: "ETH", network: "ERC-20", rate: 0.00031, address: "0x0000000000000000000000000000000000000000", decimals: 5 },
+  { id: "ltc", name: "LTC", network: "Litecoin", rate: 0.0112, address: "ltc1qexample000000000000000000000000000000", decimals: 4 },
+  { id: "sol", name: "SOL", network: "Solana", rate: 0.0062, address: "11111111111111111111111111111111", decimals: 4 },
 ];
 
 function formatTimer(sec) {
@@ -81,85 +81,112 @@ function PayContent() {
   }
 
   return (
-    <section className="pay-shell">
-      <div className="pay-top-meta">
-        <h1 className="pay-heading">{order ? "Order complete" : "Payment"}</h1>
-        <span className="pay-plan-badge">{item.title}</span>
-      </div>
-
+    <section className="inv-wrap">
       {!order ? (
-        <div className="pay-card">
-          <div className="pay-price-row">
-            <span className="pay-price-big">${item.price.toFixed(2)}</span>
-            <span className="pay-timer-txt">Expires {formatTimer(secondsLeft)}</span>
+        <div className="inv-modal">
+          <div className="inv-bar">
+            <div className="inv-bar-left">
+              <span className="inv-title">{item.title}</span>
+              <span className="inv-sep">·</span>
+              <span className="inv-price">${item.price.toFixed(2)}</span>
+            </div>
+            <span className="inv-timer">{formatTimer(secondsLeft)}</span>
           </div>
 
-          <div className="pay-coin-seg">
-            {COINS.map((c) => (
+          <div className="inv-body">
+            <div className="inv-coins">
+              {COINS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`inv-coin ${coinId === c.id ? "inv-coin-on" : ""}`}
+                  onClick={() => setCoinId(c.id)}
+                >
+                  <img src={`/assets/${c.id}.svg`} alt={c.name} className="inv-coin-ico" />
+                  <span>{c.name}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="inv-send">
+              <div className="inv-send-top">
+                <span className="inv-k">Send exact amount</span>
+                <span className="inv-net">{coin.network}</span>
+              </div>
               <button
-                key={c.id}
                 type="button"
-                className={`pay-coin-btn ${coinId === c.id ? "pay-coin-btn-on" : ""}`}
-                onClick={() => setCoinId(c.id)}
+                className="inv-amount-row"
+                onClick={() => copyValue(cryptoAmount, "amount")}
               >
-                <img src={`/assets/${c.id}.svg`} alt={c.name} className="pay-coin-sm" />
-                <span>{c.name}</span>
+                <span className="inv-amount">
+                  {cryptoAmount} <span className="inv-unit">{coin.name}</span>
+                </span>
+                <span className="inv-copy-tag">{copiedField === "amount" ? "Copied" : "Copy"}</span>
               </button>
-            ))}
-          </div>
+            </div>
 
-          <div className="pay-field-label">Amount</div>
-          <div className="pay-copy-box">
-            <span className="pay-mono">
-              {cryptoAmount} {coin.name}
-            </span>
-            <button type="button" className="pay-copy-btn" onClick={() => copyValue(cryptoAmount, "amount")}>
-              {copiedField === "amount" ? "Copied" : "Copy"}
+            <div className="inv-addr-block">
+              <span className="inv-k">Deposit address</span>
+              <button
+                type="button"
+                className="inv-addr-row"
+                onClick={() => copyValue(coin.address, "address")}
+              >
+                <span className="inv-addr-txt">{coin.address}</span>
+                <span className="inv-copy-tag">{copiedField === "address" ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
+
+            {error && <p className="co-error" style={{ marginBottom: 12 }}>{error}</p>}
+
+            <button
+              type="button"
+              className="inv-cta"
+              onClick={confirmPayment}
+              disabled={confirming}
+            >
+              {confirming ? "Verifying transfer..." : "Confirm payment sent"}
             </button>
+
+            {email && <div className="inv-email">Receipt &amp; key → {email}</div>}
           </div>
-
-          <div className="pay-field-label">{coin.label} address</div>
-          <div className="pay-copy-box">
-            <span className="pay-mono">{coin.address}</span>
-            <button type="button" className="pay-copy-btn" onClick={() => copyValue(coin.address, "address")}>
-              {copiedField === "address" ? "Copied" : "Copy"}
-            </button>
-          </div>
-
-          {error && <p className="co-error" style={{ marginBottom: 10 }}>{error}</p>}
-
-          <button type="button" className="pay-confirm-btn" onClick={confirmPayment} disabled={confirming}>
-            {confirming ? "Checking..." : "I have sent the payment"}
-          </button>
-
-          {email && <div className="pay-email-note">{email}</div>}
         </div>
       ) : (
-        <div className="pay-card">
-          <div className="pay-field-label">Your license key</div>
-          <div className="pay-copy-box">
-            <span className="pay-mono">{order.key}</span>
-            <button type="button" className="pay-copy-btn" onClick={() => copyValue(order.key, "key")}>
-              {copiedField === "key" ? "Copied" : "Copy"}
-            </button>
+        <div className="inv-modal">
+          <div className="inv-bar">
+            <span className="inv-title">Order complete</span>
+            <span className="inv-ok">Active</span>
           </div>
-
-          <div className="license-banner">
-            <div>
-              <div className="lic-small">License</div>
-              <div className="lic-big">Active License</div>
-              <div className="lic-small">
-                Valid Until{" "}
-                {new Date(order.expiresAt).toLocaleDateString("en-GB", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                })}
-              </div>
+          <div className="inv-body">
+            <div className="inv-addr-block">
+              <span className="inv-k">License key</span>
+              <button
+                type="button"
+                className="inv-addr-row"
+                onClick={() => copyValue(order.key, "key")}
+              >
+                <span className="inv-key-txt">{order.key}</span>
+                <span className="inv-copy-tag">{copiedField === "key" ? "Copied" : "Copy"}</span>
+              </button>
             </div>
-            <div className="lic-right">
-              <div className="lic-small">Time Remaining</div>
-              <div className="lic-big">{formatRemaining(order.timeLeftSeconds)}</div>
+
+            <div className="license-banner">
+              <div>
+                <div className="lic-small">License</div>
+                <div className="lic-big">Active License</div>
+                <div className="lic-small">
+                  Valid Until{" "}
+                  {new Date(order.expiresAt).toLocaleDateString("en-GB", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </div>
+              </div>
+              <div className="lic-right">
+                <div className="lic-small">Time Remaining</div>
+                <div className="lic-big">{formatRemaining(order.timeLeftSeconds)}</div>
+              </div>
             </div>
           </div>
         </div>

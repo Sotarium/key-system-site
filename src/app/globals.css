@@ -1106,3 +1106,258 @@ html, body {
   font-size: 12px;
   color: #71717a;
 }
+/* Tactile fine dot-matrix dark background */
+html, body {
+  background-color: #070709;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: 0 0;
+}
+
+/* Invoice / Payment overlay */
+.inv-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 18px;
+}
+
+.inv-modal {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 18px;
+  background: rgba(12, 12, 15, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 32px 80px -24px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  overflow: hidden;
+}
+
+.inv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.inv-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inv-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #fafafa;
+}
+
+.inv-sep {
+  color: #52525b;
+}
+
+.inv-price {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+.inv-timer {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: #a1a1aa;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.inv-ok {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4ade80;
+}
+
+.inv-body {
+  padding: 20px;
+}
+
+.inv-coins {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.inv-coin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: #0b0b0e;
+  color: #71717a;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.inv-coin:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e4e4e7;
+}
+
+.inv-coin-on {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: #16161b;
+  color: #ffffff;
+}
+
+.inv-coin-ico {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.inv-send {
+  margin-bottom: 14px;
+}
+
+.inv-send-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+
+.inv-k {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #71717a;
+  margin-bottom: 7px;
+}
+
+.inv-send-top .inv-k {
+  margin-bottom: 0;
+}
+
+.inv-net {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #a1a1aa;
+}
+
+.inv-amount-row,
+.inv-addr-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #08080a;
+  color: #fafafa;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.inv-amount-row:hover,
+.inv-addr-row:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: #0c0c10;
+}
+
+.inv-amount {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.inv-unit {
+  font-size: 13px;
+  font-weight: 600;
+  color: #71717a;
+}
+
+.inv-addr-block {
+  margin-bottom: 18px;
+}
+
+.inv-addr-txt {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: #d4d4d8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inv-key-txt {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.inv-copy-tag {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+.inv-cta {
+  width: 100%;
+  height: 44px;
+  border-radius: 12px;
+  border: none;
+  background: #fafafa;
+  color: #09090b;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+
+.inv-cta:hover {
+  background: #e4e4e7;
+}
+
+.inv-cta:active {
+  transform: scale(0.985);
+}
+
+.inv-cta:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.inv-email {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: #71717a;
+}

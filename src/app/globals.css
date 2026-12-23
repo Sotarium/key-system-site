@@ -1361,3 +1361,8 @@ html, body {
   font-size: 12px;
   color: #71717a;
 }
+/* Clean solid obsidian background - no dots, no glow */
+html, body {
+  background: #060607;
+  background-image: none;
+}

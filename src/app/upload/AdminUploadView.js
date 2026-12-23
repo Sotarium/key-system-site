@@ -14,18 +14,28 @@ function cleanSlug(value) {
     .slice(0, 64);
 }
 
+function formatBytes(bytes) {
+  if (!bytes) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export default function AdminUploadView() {
   const [checking, setChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [configured, setConfigured] = useState(true);
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
   const inputRefs = useRef([]);
+  const fileInputRef = useRef(null);
+  const [dragging, setDragging] = useState(false);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [file, setFile] = useState(null);
   const [scripts, setScripts] = useState([]);
   const [events, setEvents] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [copiedId, setCopiedId] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -34,7 +44,7 @@ export default function AdminUploadView() {
   async function loadData() {
     const [{ data: scriptRows, error: scriptError }, { data: eventRows }] = await Promise.all([
       supabase.from("sotarix_scripts").select("id,slug,name,enabled,current_build_id,created_at,updated_at").order("updated_at", { ascending: false }),
-      supabase.from("sotarix_audit_events").select("id,event_type,script_id,actor_email,metadata,created_at").order("created_at", { ascending: false }).limit(40),
+      supabase.from("sotarix_audit_events").select("id,event_type,script_id,actor_email,metadata,created_at").order("created_at", { ascending: false }).limit(20),
     ]);
     if (scriptError) throw scriptError;
     setScripts(scriptRows || []);
@@ -99,22 +109,16 @@ export default function AdminUploadView() {
     if (error) setError("");
     const next = [...digits];
     if (cleaned.length > 1) {
-      for (let i = 0; i < cleaned.length && index + i < 6; i += 1) {
-        next[index + i] = cleaned[i];
-      }
+      for (let i = 0; i < cleaned.length && index + i < 6; i += 1) next[index + i] = cleaned[i];
       setDigits(next);
-      const focusIdx = Math.min(index + cleaned.length, 5);
-      inputRefs.current[focusIdx]?.focus();
+      inputRefs.current[Math.min(index + cleaned.length, 5)]?.focus();
       if (next.every((d) => d !== "")) submitCode(next.join(""));
       return;
     }
     next[index] = cleaned;
     setDigits(next);
-    if (index < 5) {
-      inputRefs.current[index + 1]?.focus();
-    } else if (next.every((d) => d !== "")) {
-      submitCode(next.join(""));
-    }
+    if (index < 5) inputRefs.current[index + 1]?.focus();
+    else if (next.every((d) => d !== "")) submitCode(next.join(""));
   }
 
   function handleDigitKeyDown(index, event) {
@@ -141,6 +145,23 @@ export default function AdminUploadView() {
     if (error) setError("");
     inputRefs.current[Math.min(text.length, 5)]?.focus();
     if (text.length === 6) submitCode(text);
+  }
+
+  function pickFile(candidate) {
+    if (!candidate) return;
+    if (!/\.(lua|luau)$/i.test(candidate.name)) {
+      setError("Only .lua and .luau files are allowed.");
+      return;
+    }
+    setError("");
+    setFile(candidate);
+  }
+
+  async function copyUrl(script) {
+    const url = `${origin}/api/script/${script.slug}`;
+    await navigator.clipboard.writeText(url);
+    setCopiedId(script.id);
+    setTimeout(() => setCopiedId(""), 1500);
   }
 
   async function signOut() {
@@ -182,7 +203,9 @@ export default function AdminUploadView() {
       if (buildError) throw buildError;
       await supabase.from("sotarix_audit_events").insert({ event_type: "upload", script_id: script.id, actor_email: ADMIN_EMAIL, metadata: { build_id: build.id, version, source_name: file.name } });
       setFile(null);
-      setMessage(`Uploaded ${safeSlug} build ${version}. It is private until you publish it.`);
+      setName("");
+      setSlug("");
+      setMessage(`Uploaded /${safeSlug} (v${version})`);
       await loadData();
     } catch (e) {
       setError(e.message || "Upload failed.");
@@ -202,7 +225,7 @@ export default function AdminUploadView() {
       const { error: scriptError } = await supabase.from("sotarix_scripts").update({ current_build_id: build.id, enabled: true, updated_at: new Date().toISOString() }).eq("id", script.id);
       if (scriptError) throw scriptError;
       await supabase.from("sotarix_audit_events").insert({ event_type: "publish", script_id: script.id, actor_email: ADMIN_EMAIL, metadata: { build_id: build.id, version: build.version } });
-      setMessage(`Published ${script.slug}.`);
+      setMessage(`Published /${script.slug}`);
       await loadData();
     } catch (e) { setError(e.message || "Publish failed."); } finally { setBusy(false); }
   }
@@ -214,7 +237,7 @@ export default function AdminUploadView() {
       const { error: e } = await supabase.from("sotarix_scripts").update({ enabled: false, updated_at: new Date().toISOString() }).eq("id", script.id);
       if (e) throw e;
       await supabase.from("sotarix_audit_events").insert({ event_type: "unpublish", script_id: script.id, actor_email: ADMIN_EMAIL });
-      setMessage(`Disabled ${script.slug}.`);
+      setMessage(`Disabled /${script.slug}`);
       await loadData();
     } catch (e) { setError(e.message || "Unpublish failed."); } finally { setBusy(false); }
   }
@@ -224,12 +247,12 @@ export default function AdminUploadView() {
       <section className="auth2-wrap">
         <div className="auth2-card">
           <div className="auth2-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <rect x="4" y="11" width="16" height="10" rx="2" />
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
           </div>
-          <p className="auth2-sub" style={{ marginTop: 14 }}>Checking access…</p>
+          <p className="auth2-sub" style={{ marginTop: 10 }}>Checking access…</p>
         </div>
       </section>
     );
@@ -241,21 +264,14 @@ export default function AdminUploadView() {
       <section className="auth2-wrap">
         <div className="auth2-card">
           <div className="auth2-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <rect x="4" y="11" width="16" height="10" rx="2" />
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
           </div>
           <h1 className="auth2-title">Verification</h1>
           <p className="auth2-sub">Enter the 6-digit code from Google Authenticator</p>
-
-          <form
-            className="auth2-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              submitCode(digits.join(""));
-            }}
-          >
+          <form className="auth2-form" onSubmit={(e) => { e.preventDefault(); submitCode(digits.join("")); }}>
             <div className="otp-row" onPaste={handlePaste}>
               {digits.map((d, i) => (
                 <input
@@ -275,16 +291,9 @@ export default function AdminUploadView() {
                 />
               ))}
             </div>
-
             {!configured && <div className="auth2-err">TOTP_SECRET is not configured on this server.</div>}
             {error && <div className="auth2-err">{error}</div>}
-            {message && <div className="auth2-ok">{message}</div>}
-
-            <button
-              className="auth2-btn"
-              type="submit"
-              disabled={busy || !configured || !filled}
-            >
+            <button className="auth2-btn" type="submit" disabled={busy || !configured || !filled}>
               {busy ? "Verifying…" : "Continue"}
             </button>
           </form>
@@ -294,23 +303,169 @@ export default function AdminUploadView() {
   }
 
   return (
-    <section className="admin-shell">
-      <div className="admin-topbar"><div><div className="admin-auth-brand"><span className="admin-auth-mark">S</span><span>Sotarix</span></div><div className="admin-kicker">Private console</div><h1>Script manager</h1></div><button className="admin-link" onClick={signOut}>Lock console</button></div>
-      <div className="admin-grid">
-        <form className="admin-card admin-form" onSubmit={uploadScript}>
-          <h2>Upload a build</h2>
-          <p>Source files go into a private bucket. Uploading does not publish them.</p>
-          <label>Script name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="My GUI script" /></label>
-          <label>URL slug<input value={slug} onChange={(e) => setSlug(cleanSlug(e.target.value))} placeholder="guiscript" /></label>
-          <label className="admin-file">Lua source<input type="file" accept=".lua,.luau,text/plain" onChange={(e) => setFile(e.target.files?.[0] || null)} /></label>
-          <button className="admin-primary" disabled={busy} type="submit">{busy ? "Uploading…" : "Upload privately"}</button>
-        </form>
-        <div className="admin-card"><h2>Your scripts</h2><div className="admin-script-list">{scripts.length ? scripts.map((script) => (
-          <div className="admin-script" key={script.id}><div><strong>{script.name}</strong><span>/{script.slug} · {script.enabled ? "published" : "private"}</span></div><div className="admin-actions">{script.enabled ? <button className="admin-secondary" disabled={busy} onClick={() => unpublish(script)}>Disable</button> : <button className="admin-primary small" disabled={busy} onClick={() => publish(script)}>Publish</button>}</div>{script.enabled && <code>{origin}/api/script/{script.slug}</code>}</div>
-        )) : <div className="admin-muted">No scripts uploaded yet.</div>}</div></div>
-      </div>
-      {(message || error) && <div className={error ? "admin-error" : "admin-success"}>{error || message}</div>}
-      <div className="admin-card admin-events"><h2>Private activity</h2>{events.length ? events.slice(0, 12).map((event) => <div className="admin-event" key={event.id}><span>{event.event_type}</span><time>{new Date(event.created_at).toLocaleString()}</time></div>) : <div className="admin-muted">No events yet.</div>}</div>
-    </section>
+    <div className="console-page">
+      <header className="console-nav">
+        <div className="console-nav-left">
+          <span className="console-brand">Sotarix</span>
+          <span className="console-slash">/</span>
+          <span className="console-section">Scripts</span>
+        </div>
+        <button className="console-lock-btn" type="button" onClick={signOut}>
+          Lock
+        </button>
+      </header>
+
+      <main className="console-body">
+        {(message || error) && (
+          <div className={`console-banner ${error ? "console-banner-err" : "console-banner-ok"}`}>
+            <span>{error || message}</span>
+            <button type="button" className="console-banner-x" onClick={() => { setError(""); setMessage(""); }}>×</button>
+          </div>
+        )}
+
+        <div className="console-grid">
+          <form className="console-panel" onSubmit={uploadScript}>
+            <div className="console-panel-head">
+              <h2>New build</h2>
+            </div>
+
+            <div className="console-field">
+              <label htmlFor="s-name">Name</label>
+              <input
+                id="s-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="My script"
+              />
+            </div>
+
+            <div className="console-field">
+              <label htmlFor="s-slug">Slug</label>
+              <div className="console-slug-wrap">
+                <span className="console-slug-prefix">/</span>
+                <input
+                  id="s-slug"
+                  value={slug}
+                  onChange={(e) => setSlug(cleanSlug(e.target.value))}
+                  placeholder={cleanSlug(name) || "guiscript"}
+                />
+              </div>
+            </div>
+
+            <div className="console-field">
+              <label>Source file</label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".lua,.luau,text/plain"
+                style={{ display: "none" }}
+                onChange={(e) => pickFile(e.target.files?.[0] || null)}
+              />
+              <div
+                className={`console-drop${dragging ? " console-drop-active" : ""}${file ? " console-drop-has" : ""}`}
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragging(false);
+                  pickFile(e.dataTransfer.files?.[0] || null);
+                }}
+              >
+                {file ? (
+                  <div className="console-file-info">
+                    <span className="console-file-name">{file.name}</span>
+                    <span className="console-file-meta">{formatBytes(file.size)} · Click to replace</span>
+                  </div>
+                ) : (
+                  <div className="console-drop-empty">
+                    <span className="console-drop-title">Drop .lua or .luau file</span>
+                    <span className="console-drop-sub">or click to browse</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <button className="console-submit" disabled={busy || !file} type="submit">
+              {busy ? "Uploading…" : "Upload build"}
+            </button>
+          </form>
+
+          <section className="console-panel">
+            <div className="console-panel-head">
+              <h2>Scripts</h2>
+              <span className="console-count">{scripts.length}</span>
+            </div>
+
+            {scripts.length === 0 ? (
+              <div className="console-empty">No scripts yet</div>
+            ) : (
+              <div className="console-list">
+                {scripts.map((script) => (
+                  <div className="console-row" key={script.id}>
+                    <div className="console-row-main">
+                      <div className="console-row-title">
+                        <span className={`console-dot ${script.enabled ? "console-dot-live" : ""}`} />
+                        <strong>{script.name}</strong>
+                      </div>
+                      <span className="console-row-slug">/{script.slug}</span>
+                    </div>
+                    <div className="console-row-actions">
+                      {script.enabled && (
+                        <button
+                          type="button"
+                          className="console-btn-ghost"
+                          onClick={() => copyUrl(script)}
+                        >
+                          {copiedId === script.id ? "Copied" : "Copy URL"}
+                        </button>
+                      )}
+                      {script.enabled ? (
+                        <button
+                          type="button"
+                          className="console-btn-ghost"
+                          disabled={busy}
+                          onClick={() => unpublish(script)}
+                        >
+                          Disable
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="console-btn-solid"
+                          disabled={busy}
+                          onClick={() => publish(script)}
+                        >
+                          Publish
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <section className="console-activity">
+          <div className="console-activity-head">
+            <span>Activity</span>
+            <span className="console-count">{events.length}</span>
+          </div>
+          {events.length === 0 ? (
+            <div className="console-activity-empty">No activity yet</div>
+          ) : (
+            <div className="console-activity-list">
+              {events.slice(0, 10).map((ev) => (
+                <div className="console-activity-row" key={ev.id}>
+                  <span className="console-activity-type">{ev.event_type}</span>
+                  <time>{new Date(ev.created_at).toLocaleString()}</time>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
   );
 }

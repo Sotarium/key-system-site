@@ -1,7 +1,7 @@
 import AdminUploadView from "./AdminUploadView";
 
 export const metadata = {
-  title: "Sotarix Private Console",
+  title: "Sotarix",
   robots: { index: false, follow: false },
 };
 

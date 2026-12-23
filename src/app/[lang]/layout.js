@@ -17,7 +17,7 @@ export async function generateMetadata({ params }) {
   const { lang: raw } = await params;
   const tr = await getDict(getLang(raw));
   return {
-    title: `${tr.pickPlan.replace(/[.!。！？?]+$/, "")} — ${tr.brand}`,
+    title: "Sotarix",
     description: tr.homeSub,
   };
 }

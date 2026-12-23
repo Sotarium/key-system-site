@@ -1,7 +1,44 @@
+import { LANG_ALIASES } from "./lang-aliases";
+
+// Any valid BCP-47 language tag: 2-3 letter language, optional script/region/variant subtags.
+// Examples: en, fr, sw, haw, yue, zh-Hant, sr-Latn-RS, pt-BR, tlh.
+export const LANG_RE = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
+
+// Languages written right-to-left.
+const RTL_LANGS = new Set([
+  "ar", "arc", "arz", "ary", "ckb", "dv", "fa", "he", "ks", "ps", "sd",
+  "ug", "ur", "yi", "prs", "syr", "nqo", "hnd", "sdh", "khw",
+]);
+
+// Normalize any language tag to its canonical form ("PT_br" -> "pt-BR", "ZH-tw" -> "zh-Hant").
 export function getLang(lang) {
   if (!lang || typeof lang !== "string") return "en";
-  const clean = lang.toLowerCase().trim();
-  return /^[a-z]{2}(-[a-z]{2})?$/.test(clean) ? clean : "en";
+  let clean = lang.trim().replace(/_/g, "-");
+  try {
+    clean = decodeURIComponent(clean);
+  } catch {}
+  if (!LANG_RE.test(clean)) return "en";
+  const parts = clean.split("-");
+  parts[0] = parts[0].toLowerCase();
+  for (let i = 1; i < parts.length; i += 1) {
+    parts[i] = parts[i].length === 4 ? parts[i][0].toUpperCase() + parts[i].slice(1).toLowerCase() : parts[i].toUpperCase();
+  }
+  const tag = parts.join("-");
+  return LANG_ALIASES[tag.toLowerCase()] || LANG_ALIASES[parts[0]] || tag;
+}
+
+export function baseLang(lang) {
+  return String(lang || "en").split("-")[0].toLowerCase();
+}
+
+export function isRTL(lang) {
+  return RTL_LANGS.has(baseLang(lang));
+}
+
+// Plan-title banners are drawn as SVG text; negative tracking breaks Arabic and CJK script.
+export function bannerTracking(lang) {
+  const base = baseLang(lang);
+  return isRTL(lang) || ["zh", "ja", "ko", "yue"].includes(base) ? 0 : -5;
 }
 
 const BASE = {
@@ -181,5 +218,5 @@ export const DICT = {
 
 export function t(lang) {
   const code = getLang(lang);
-  return DICT[code] || DICT[code.split("-")[0]] || BASE;
+  return DICT[code] || DICT[baseLang(code)] || BASE;
 }

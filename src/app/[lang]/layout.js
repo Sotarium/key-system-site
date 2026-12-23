@@ -19,6 +19,7 @@ export async function generateMetadata({ params }) {
   return {
     title: "Sotarix",
     description: tr.homeSub,
+    icons: { icon: [{ url: "/favicon.ico?v=20261223", type: "image/x-icon" }] },
   };
 }
 

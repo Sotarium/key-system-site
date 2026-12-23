@@ -81,8 +81,13 @@ export default function BoosterView({ tr, lang }) {
       <div className="plans-grid" style={{ maxWidth: 520, margin: "0 auto" }}>
         <section className="card plan-card plan-featured" aria-label="Lockr free key">
           <div>
-            <div className="card-label">FREE · 24 HOURS</div>
-            <div className="price" style={{ marginBottom: 8 }}>Lockr</div>
+            <div className="lockr-plan-heading">
+              <img className="lockr-plan-icon" src="https://i.ibb.co/rfxhRCnB/Screenshot-2026-12-23-033157.png" alt="Lockr icon" width="48" height="56" />
+              <div>
+                <div className="card-label">FREE · 24 HOURS</div>
+                <div className="price" style={{ marginBottom: 8 }}>Lockr</div>
+              </div>
+            </div>
             <p className="page-sub" style={{ margin: "0 0 14px" }}>
               Continue through Lockr. Your key appears here after the server verifies a clean completion.
             </p>

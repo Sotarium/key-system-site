@@ -2772,3 +2772,262 @@ html, body {
     width: 100%;
   }
 }
+
+
+/* Single-provider Lockr selection modal */
+.lockr-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.74);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.lockr-modal {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  display: grid;
+  gap: 20px;
+  padding: 30px 24px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 22px;
+  background: #101012;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78);
+}
+
+.lockr-modal-close {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #a1a1aa;
+  font: inherit;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lockr-modal-close:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.lockr-modal-close:focus-visible,
+.lockr-modal-cancel:focus-visible,
+.lockr-continue:focus-visible,
+.lockr-official-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.lockr-modal-title {
+  margin: 0;
+  padding: 4px 36px 0;
+  color: #ffffff;
+  font-size: clamp(19px, 3vw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.lockr-provider-card {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: #171719;
+}
+
+.lockr-provider-heading {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.lockr-provider-icon,
+.lockr-plan-icon {
+  display: block;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 60px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #d4d4d8;
+}
+
+.lockr-provider-copy {
+  min-width: 0;
+}
+
+.lockr-provider-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.lockr-provider-name {
+  color: #ffffff;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.lockr-provider-badge {
+  color: #a1a1aa;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.lockr-provider-description {
+  margin: 6px 0 0;
+  color: #a1a1aa;
+  font-size: 13px;
+  line-height: 1.48;
+}
+
+.lockr-provider-arrow {
+  color: #9a9aa0;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.lockr-official-link {
+  justify-self: start;
+  color: #f4f4f5;
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.48);
+  text-underline-offset: 3px;
+}
+
+.lockr-official-link:hover {
+  text-decoration-color: #ffffff;
+}
+
+.lockr-continue {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid #ffffff;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #09090b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.lockr-continue:hover:not(:disabled) {
+  background: #e8e8ea;
+}
+
+.lockr-continue:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.lockr-continue:disabled,
+.lockr-modal-cancel:disabled,
+.lockr-modal-close:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.lockr-modal-error {
+  margin: -8px 0 0;
+  color: #f87171;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.lockr-modal-cancel {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  background: #252527;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.lockr-modal-cancel:hover:not(:disabled) {
+  background: #303033;
+}
+
+.lockr-plan-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.lockr-plan-icon {
+  width: 48px;
+  height: 56px;
+}
+
+@media (max-width: 520px) {
+  .lockr-modal-backdrop {
+    padding: 14px;
+  }
+
+  .lockr-modal {
+    max-height: calc(100vh - 28px);
+    gap: 16px;
+    padding: 26px 16px 16px;
+    border-radius: 18px;
+  }
+
+  .lockr-modal-close {
+    top: 11px;
+    left: 10px;
+  }
+
+  .lockr-modal-title {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+
+  .lockr-provider-card {
+    gap: 14px;
+    padding: 15px;
+  }
+
+  .lockr-provider-heading {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    gap: 11px;
+  }
+
+  .lockr-provider-icon {
+    width: 46px;
+    height: 54px;
+  }
+
+  .lockr-provider-description {
+    font-size: 12.5px;
+  }
+}

@@ -15,7 +15,10 @@ function cleanSlug(value) {
 }
 
 export default function AdminUploadView() {
-  const [session, setSession] = useState(null);
+  const [checking, setChecking] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [configured, setConfigured] = useState(true);
+  const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [file, setFile] = useState(null);
@@ -26,7 +29,6 @@ export default function AdminUploadView() {
   const [error, setError] = useState("");
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
-  const loggedIn = Boolean(session?.user?.email);
 
   async function loadData() {
     const [{ data: scriptRows, error: scriptError }, { data: eventRows }] = await Promise.all([
@@ -39,38 +41,59 @@ export default function AdminUploadView() {
   }
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => data.subscription.unsubscribe();
+    fetch("/api/upload-auth/", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        setAuthenticated(Boolean(data?.authenticated));
+        setConfigured(data?.configured !== false);
+      })
+      .catch(() => setAuthenticated(false))
+      .finally(() => setChecking(false));
   }, []);
 
   useEffect(() => {
-    if (!loggedIn) return;
+    if (!authenticated) return;
     loadData().catch((e) => setError(e.message));
-  }, [loggedIn]);
+  }, [authenticated]);
 
-  async function signInWithGoogle() {
+  async function verifyCode(event) {
+    event.preventDefault();
+    const clean = code.replace(/\D/g, "").slice(0, 6);
+    if (clean.length !== 6) {
+      setError("Enter the 6-digit code from Google Authenticator.");
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");
-    const { error: e } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/upload/`,
-        queryParams: { access_type: "offline", prompt: "select_account" },
-      },
-    });
-    if (e) {
+    try {
+      const res = await fetch("/api/upload-auth/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: clean }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        setError(data?.error || "Invalid authenticator code.");
+        setCode("");
+        return;
+      }
+      setCode("");
+      setAuthenticated(true);
+    } catch {
+      setError("Verification failed.");
+    } finally {
       setBusy(false);
-      setError(e.message);
     }
   }
 
   async function signOut() {
-    await supabase.auth.signOut();
-    setSession(null);
+    await fetch("/api/upload-auth/", { method: "DELETE" });
+    setAuthenticated(false);
     setScripts([]);
     setEvents([]);
+    setMessage("");
+    setError("");
   }
 
   async function uploadScript(event) {
@@ -140,17 +163,49 @@ export default function AdminUploadView() {
     } catch (e) { setError(e.message || "Unpublish failed."); } finally { setBusy(false); }
   }
 
-  if (!loggedIn) {
+  if (checking) {
     return (
       <section className="admin-shell">
         <div className="admin-auth-card">
           <div className="admin-auth-brand"><span className="admin-auth-mark">S</span><span>Sotarix</span></div>
           <div className="admin-kicker">Private console</div>
-          <h1>Welcome back.</h1>
-          <p>Manage protected script builds from one quiet, private workspace.</p>
-          <div className="admin-auth-trust"><span className="admin-trust-dot" /> Google account verification required</div>
-          <button className="admin-google-button" type="button" onClick={signInWithGoogle} disabled={busy}><span className="admin-google-mark">G</span><span>{busy ? "Opening Google…" : "Continue with Google"}</span><span className="admin-google-arrow">→</span></button>
-          <div className="admin-auth-note">Only <strong>{ADMIN_EMAIL}</strong> is allowlisted for this console.</div>
+          <h1>Checking access…</h1>
+        </div>
+      </section>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <section className="admin-shell">
+        <div className="admin-auth-card">
+          <div className="admin-auth-brand"><span className="admin-auth-mark">S</span><span>Sotarix</span></div>
+          <div className="admin-kicker">Private console</div>
+          <h1>Authenticator required.</h1>
+          <p>Enter the 6-digit code from your Google Authenticator app to unlock the upload console.</p>
+          <div className="admin-auth-trust"><span className="admin-trust-dot" /> Google Authenticator 2FA</div>
+          <form className="admin-form" onSubmit={verifyCode}>
+            <label>
+              6-digit code
+              <input
+                className="admin-code-input"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="000000"
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                  if (error) setError("");
+                }}
+              />
+            </label>
+            <button className="admin-primary admin-submit" type="submit" disabled={busy || !configured}>
+              {busy ? "Verifying…" : "Unlock console"}
+            </button>
+          </form>
+          {!configured && <div className="admin-error">TOTP_SECRET is not set on this server yet.</div>}
           {message && <div className="admin-success">{message}</div>}
           {error && <div className="admin-error">{error}</div>}
         </div>
@@ -160,7 +215,7 @@ export default function AdminUploadView() {
 
   return (
     <section className="admin-shell">
-      <div className="admin-topbar"><div><div className="admin-auth-brand"><span className="admin-auth-mark">S</span><span>Sotarix</span></div><div className="admin-kicker">Private console</div><h1>Script manager</h1></div><button className="admin-link" onClick={signOut}>Sign out</button></div>
+      <div className="admin-topbar"><div><div className="admin-auth-brand"><span className="admin-auth-mark">S</span><span>Sotarix</span></div><div className="admin-kicker">Private console</div><h1>Script manager</h1></div><button className="admin-link" onClick={signOut}>Lock console</button></div>
       <div className="admin-grid">
         <form className="admin-card admin-form" onSubmit={uploadScript}>
           <h2>Upload a build</h2>

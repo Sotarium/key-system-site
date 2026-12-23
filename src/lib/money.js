@@ -40,7 +40,7 @@ export async function getVisitorMoney(lang = "en") {
   try {
     const h = await headers();
     country = (h.get("x-vercel-ip-country") || "").toUpperCase() || null;
-    currency = (h.get("x-ks-currency") || "").toUpperCase() || null; // optional override (?currency=EUR)
+    currency = (h.get("x-ks-currency") || "").toUpperCase() || null; // optional override header, e.g. x-ks-currency: EUR
   } catch {}
 
   if (!country && !currency) {

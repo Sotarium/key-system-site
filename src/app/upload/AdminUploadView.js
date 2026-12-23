@@ -16,9 +16,6 @@ function cleanSlug(value) {
 
 export default function AdminUploadView() {
   const [session, setSession] = useState(null);
-  const [email, setEmail] = useState(ADMIN_EMAIL);
-  const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [file, setFile] = useState(null);
@@ -52,35 +49,21 @@ export default function AdminUploadView() {
     loadData().catch((e) => setError(e.message));
   }, [loggedIn]);
 
-  async function sendCode(event) {
-    event.preventDefault();
+  async function signInWithGoogle() {
+    setBusy(true);
     setError("");
     setMessage("");
-    if (email.toLowerCase() !== ADMIN_EMAIL) return setError("This email is not authorized.");
-    const { error: e } = await supabase.auth.signInWithOtp({
-      email: ADMIN_EMAIL,
-      options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/upload` },
+    const { error: e } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/upload/`,
+        queryParams: { access_type: "offline", prompt: "select_account" },
+      },
     });
     if (e) {
-      setSent(false);
-      setMessage("");
+      setBusy(false);
       setError(e.message);
     }
-    else {
-      setSent(true);
-      setMessage("Verification code sent. Check your email.");
-    }
-  }
-
-  async function verifyCode(event) {
-    event.preventDefault();
-    setError("");
-    const { data, error: e } = await supabase.auth.verifyOtp({ email: ADMIN_EMAIL, token: code.trim(), type: "email" });
-    if (e) {
-      setMessage("");
-      setError(e.message);
-    }
-    else setSession(data.session);
   }
 
   async function signOut() {
@@ -163,21 +146,11 @@ export default function AdminUploadView() {
         <div className="admin-auth-card">
           <div className="admin-auth-brand"><span className="admin-auth-mark">S</span><span>Sotarix</span></div>
           <div className="admin-kicker">Private console</div>
-          <h1>{sent ? "Check your inbox." : "Welcome back."}</h1>
-          <p>{sent ? `We sent a six-digit verification code to ${ADMIN_EMAIL}.` : "Manage protected script builds from one quiet, private workspace."}</p>
-          <div className="admin-auth-trust"><span className="admin-trust-dot" /> Email verification required</div>
-          {!sent ? (
-            <form onSubmit={sendCode} className="admin-form">
-              <label>Admin email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" /></label>
-              <button className="admin-primary admin-submit" type="submit">Continue with email <span>→</span></button>
-            </form>
-          ) : (
-            <form onSubmit={verifyCode} className="admin-form">
-              <label>Verification code<input className="admin-code-input" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" /></label>
-              <button className="admin-primary admin-submit" type="submit">Open console <span>→</span></button>
-              <button className="admin-link" type="button" onClick={() => { setSent(false); setMessage(""); setError(""); }}>Use a different email</button>
-            </form>
-          )}
+          <h1>Welcome back.</h1>
+          <p>Manage protected script builds from one quiet, private workspace.</p>
+          <div className="admin-auth-trust"><span className="admin-trust-dot" /> Google account verification required</div>
+          <button className="admin-google-button" type="button" onClick={signInWithGoogle} disabled={busy}><span className="admin-google-mark">G</span><span>{busy ? "Opening Google…" : "Continue with Google"}</span><span className="admin-google-arrow">→</span></button>
+          <div className="admin-auth-note">Only <strong>{ADMIN_EMAIL}</strong> is allowlisted for this console.</div>
           {message && <div className="admin-success">{message}</div>}
           {error && <div className="admin-error">{error}</div>}
         </div>

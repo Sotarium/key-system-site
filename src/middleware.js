@@ -33,7 +33,8 @@ export function middleware(req) {
   // No language in the URL: send visitors to their saved or browser language.
   const lang = cookieLang(req) || pickLangFromHeader(req.headers.get("accept-language")) || "en";
   const url = req.nextUrl.clone();
-  url.pathname = `/${lang}${pathname}`;
+  url.pathname = `/${lang}${pathname === "/" ? "/" : pathname}`;
+  if (!url.pathname.endsWith("/")) url.pathname += "/";
   url.search = search;
   return NextResponse.redirect(url, 307);
 }

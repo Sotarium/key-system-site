@@ -81,7 +81,7 @@ function PayContent({ lang, tr, money }) {
       <div className="co-grid">
         <div className="co-left">
           {!order ? (
-            <div className="co-card">
+            <div className="co-card pay-card">
               <div className="co-label" style={{ marginTop: 0 }}>{tr.currency}</div>
               <div className="pay-flat-coins">
                 {COINS.map((c) => (

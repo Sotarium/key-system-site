@@ -1755,18 +1755,24 @@ html, body {
 .pay-flat-coins { display: flex; gap: 8px; flex-wrap: wrap; }
 .pay-flat-coin {
   flex: 1; min-width: 82px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
-  gap: 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0d0d10;
+  gap: 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.025);
   color: #a1a1aa; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
-.pay-flat-coin-on { border-color: #ffffff; color: #ffffff; background: #18181c; }
+.pay-flat-coin:hover { border-color: rgba(255, 255, 255, 0.22); color: #ffffff; }
+.pay-flat-coin-on { border-color: rgba(255, 255, 255, 0.5); color: #ffffff; background: rgba(255, 255, 255, 0.09); }
 .pay-readonly { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; }
-.pay-flat-addr { display: flex; gap: 8px; }
+.pay-card .co-label { color: #8e8e93; }
+.pay-card .co-input { background: rgba(255, 255, 255, 0.025); border-color: rgba(255, 255, 255, 0.08); }
+.pay-card .co-input:hover { border-color: rgba(255, 255, 255, 0.18); }
+.pay-flat-addr { display: flex; gap: 10px; }
 .pay-flat-copy {
   flex-shrink: 0; height: 44px; padding: 0 18px; border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12); background: #18181c; color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.07); color: #f4f4f5;
   font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
-.pay-flat-copy:hover { background: #232329; }
+.pay-flat-copy:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.18); }
 /* ===== Right-to-left languages ===== */
 [dir="rtl"] .home-title,
 [dir="rtl"] .subs-heading,

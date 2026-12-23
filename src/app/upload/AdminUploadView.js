@@ -59,9 +59,13 @@ export default function AdminUploadView() {
     if (email.toLowerCase() !== ADMIN_EMAIL) return setError("This email is not authorized.");
     const { error: e } = await supabase.auth.signInWithOtp({
       email: ADMIN_EMAIL,
-      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/upload` },
+      options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/upload` },
     });
-    if (e) setError(e.message);
+    if (e) {
+      setSent(false);
+      setMessage("");
+      setError(e.message);
+    }
     else {
       setSent(true);
       setMessage("Verification code sent. Check your email.");
@@ -72,7 +76,10 @@ export default function AdminUploadView() {
     event.preventDefault();
     setError("");
     const { data, error: e } = await supabase.auth.verifyOtp({ email: ADMIN_EMAIL, token: code.trim(), type: "email" });
-    if (e) setError(e.message);
+    if (e) {
+      setMessage("");
+      setError(e.message);
+    }
     else setSession(data.session);
   }
 
@@ -154,19 +161,21 @@ export default function AdminUploadView() {
     return (
       <section className="admin-shell">
         <div className="admin-auth-card">
-          <div className="admin-kicker">Sotarix private console</div>
-          <h1>Upload scripts</h1>
-          <p>Only the allowlisted administrator can enter this console. A fresh email code is required for every sign-in.</p>
+          <div className="admin-auth-brand"><span className="admin-auth-mark">S</span><span>Sotarix</span></div>
+          <div className="admin-kicker">Private console</div>
+          <h1>{sent ? "Check your inbox." : "Welcome back."}</h1>
+          <p>{sent ? `We sent a six-digit verification code to ${ADMIN_EMAIL}.` : "Manage protected script builds from one quiet, private workspace."}</p>
+          <div className="admin-auth-trust"><span className="admin-trust-dot" /> Email verification required</div>
           {!sent ? (
             <form onSubmit={sendCode} className="admin-form">
-              <label>Email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" /></label>
-              <button className="admin-primary" type="submit">Send verification code</button>
+              <label>Admin email<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" /></label>
+              <button className="admin-primary admin-submit" type="submit">Continue with email <span>→</span></button>
             </form>
           ) : (
             <form onSubmit={verifyCode} className="admin-form">
-              <label>Verification code<input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="123456" /></label>
-              <button className="admin-primary" type="submit">Verify and continue</button>
-              <button className="admin-link" type="button" onClick={() => setSent(false)}>Use a different email</button>
+              <label>Verification code<input className="admin-code-input" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" /></label>
+              <button className="admin-primary admin-submit" type="submit">Open console <span>→</span></button>
+              <button className="admin-link" type="button" onClick={() => { setSent(false); setMessage(""); setError(""); }}>Use a different email</button>
             </form>
           )}
           {message && <div className="admin-success">{message}</div>}
@@ -178,7 +187,7 @@ export default function AdminUploadView() {
 
   return (
     <section className="admin-shell">
-      <div className="admin-topbar"><div><div className="admin-kicker">Sotarix private console</div><h1>Script manager</h1></div><button className="admin-link" onClick={signOut}>Sign out</button></div>
+      <div className="admin-topbar"><div><div className="admin-auth-brand"><span className="admin-auth-mark">S</span><span>Sotarix</span></div><div className="admin-kicker">Private console</div><h1>Script manager</h1></div><button className="admin-link" onClick={signOut}>Sign out</button></div>
       <div className="admin-grid">
         <form className="admin-card admin-form" onSubmit={uploadScript}>
           <h2>Upload a build</h2>

@@ -5,6 +5,7 @@
 }
 
 :root {
+  --font-inter: "Inter Variable";
   --bg: #09090b;
   --card: #0e0e0f;
   --border: rgba(255, 255, 255, 0.1);

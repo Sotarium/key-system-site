@@ -3290,3 +3290,11 @@ html, body {
 
 .sc-grid { grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); }
 .sc-card { grid-template-columns: minmax(0, 1fr); }
+
+.sc-card > *, .sc-ls-group, .sc-ls-row { min-width: 0; }
+.sc-ls-group { grid-template-columns: minmax(0, 1fr); }
+.sc-ls-row .sc-ls-code { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-card-foot { justify-content: space-between; align-items: center; }
+.sc-trash { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; border: 1px solid rgba(248, 113, 113, 0.35); background: transparent; color: #f87171; cursor: pointer; }
+.sc-trash:hover { background: rgba(248, 113, 113, 0.12); }
+.sc-trash:disabled { opacity: 0.4; cursor: default; }

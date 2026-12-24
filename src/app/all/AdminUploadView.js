@@ -256,6 +256,21 @@ export default function AdminUploadView() {
     } catch (e) { setError(e.message || "Unpublish failed."); } finally { setBusy(false); }
   }
 
+  async function removeScript(script) {
+    if (!window.confirm(`Delete /${script.slug} forever? This cannot be undone.`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await callAdminApi("/api/upload-admin", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scriptId: script.id }),
+      });
+      setMessage(`Deleted /${script.slug}`);
+      await loadData();
+    } catch (e) { setError(e.message || "Delete failed."); } finally { setBusy(false); }
+  }
+
   if (checking) {
     return (
       <section className="auth2-wrap">
@@ -460,6 +475,11 @@ export default function AdminUploadView() {
                   </div>
 
                   <div className="sc-card-foot">
+                    <button type="button" className="sc-trash" title="Delete script" aria-label={`Delete ${script.name}`} disabled={busy} onClick={() => removeScript(script)}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" />
+                      </svg>
+                    </button>
                     {script.enabled ? (
                       <button
                         type="button"

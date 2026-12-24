@@ -179,6 +179,29 @@ export async function POST(request) {
   }
 }
 
+export async function DELETE(request) {
+  const denied = authorizationFailure(request, true);
+  if (denied) return denied;
+
+  try {
+    const { scriptId } = await request.json();
+    if (!/^[0-9a-f-]{36}$/i.test(String(scriptId))) return json({ ok: false, error: "Invalid script selection." }, 400);
+    const admin = getUploadAdminClient();
+    const check = ({ data, error }) => { if (error) throw error; return data; };
+
+    const builds = check(await admin.from("sotarix_builds").select("source_path").eq("script_id", scriptId));
+    check(await admin.from("sotarix_audit_events").update({ script_id: null }).eq("script_id", scriptId));
+    check(await admin.from("sotarix_scripts").update({ enabled: false, current_build_id: null }).eq("id", scriptId));
+    check(await admin.from("sotarix_builds").delete().eq("script_id", scriptId));
+    check(await admin.from("sotarix_scripts").delete().eq("id", scriptId));
+    if (builds.length) check(await admin.storage.from("sotarix-scripts").remove(builds.map((b) => b.source_path)));
+    return json({ ok: true });
+  } catch (error) {
+    logDbError("delete", error);
+    return json({ ok: false, error: "Could not delete the script." }, 503);
+  }
+}
+
 export async function PATCH(request) {
   const denied = authorizationFailure(request, true);
   if (denied) return denied;

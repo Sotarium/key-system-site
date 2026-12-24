@@ -36,7 +36,7 @@ function isCleanReport(value) {
 
 function fail(locale, reason, details) {
   console.warn("[Lockr] Return rejected:", reason, details || "");
-  return finishRedirect(locale, "failed", [reason, ...(details?.detections || [])].join("."));
+  return finishRedirect(locale, "failed", reason + (details ? " " + JSON.stringify(details) : ""));
 }
 
 export async function GET(request) {
@@ -74,7 +74,7 @@ export async function GET(request) {
     if (report?.success !== true || report.TaskID !== session.link_id || !isCleanReport(report.FinalReport)) {
       return fail(locale, "report_refused", {
         success: report?.success,
-        sameTask: report?.TaskID === session.link_id,
+        sameTask: report?.TaskID === session.link_id, fields: Object.keys(report || {}), message: String(report?.error?.message || report?.error || report?.message || "").slice(0, 80), tokenLength: reportToken.length, tokenHasSpace: reportToken.includes(" "),
         detections: Object.keys(report?.FinalReport || {}),
       });
     }

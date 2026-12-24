@@ -1,6 +1,6 @@
 import { getUploadAdminClient } from "@/lib/upload-admin";
 
-const HOSTING = /amazon|google cloud|google llc|microsoft|ovh|hetzner|digitalocean|oracle|contabo|linode|akamai|vultr|choopa|m247|datacamp|leaseweb|hosting|hosted|server|data ?cent|cloud/i;
+const HOSTING = /amazon|google cloud|google llc|microsoft|ovh|hetzner|digitalocean|oracle|contabo|linode|akamai|vultr|choopa|m247|datacamp|leaseweb|host|server|data ?cent|cloud/i;
 
 async function networkOf(db, ip) {
   const { data } = await db.from("sotarix_fetch_log").select("network").eq("ip", ip).neq("network", "").limit(1);
@@ -32,6 +32,7 @@ export async function guardFetch(req, slug) {
     const network = await networkOf(db, ip);
     const kind = typeOf(ua, network);
     const { data: blocks } = await db.from("sotarix_blocks").select("value").in("value", [`ip:${ip}`, `net:${network}`]);
+    if (kind === "Server dumper" && network) await db.from("sotarix_blocks").upsert({ value: `net:${network}` });
     const allowed = kind === "Roblox" && !blocks?.length;
     await db.from("sotarix_fetch_log").insert({ ip, network, slug: String(slug).slice(0, 64), user_agent: ua + " || HEADERS: " + [...req.headers.keys()].filter((h) => !/^(x-|forwarded|host$)/.test(h)).join(", "), kind, allowed });
     return allowed;

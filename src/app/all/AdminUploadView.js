@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import LivePlayers from "@/components/LivePlayers";
+import PlayersTab from "@/components/PlayersTab";
 
 async function callAdminApi(url, options = {}) {
   const response = await fetch(url, { ...options, cache: "no-store" });
@@ -342,7 +342,7 @@ export default function AdminUploadView() {
           ))}
         </div>
 
-        {tab === "players" ? <LivePlayers players={[]} /> : (<>
+        {tab === "players" ? <PlayersTab /> : (<>
         <header className="sc-head">
           <div>
             <h1 className="sc-title">Scripts</h1>

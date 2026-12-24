@@ -6,7 +6,7 @@ import s from "./LivePlayers.module.css";
 const PAGE_SIZE = 12;
 
 function timeLeft(expiresAt) {
-  if (!expiresAt) return "Unknown";
+  if (expiresAt === "Lifetime") return "Lifetime"; if (!expiresAt) return "Unknown";
   const mins = Math.floor((new Date(expiresAt) - Date.now()) / 60000);
   if (Number.isNaN(mins)) return "Unknown";
   if (mins < 0) return "Expired";

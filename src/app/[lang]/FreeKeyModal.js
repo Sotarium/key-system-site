@@ -59,7 +59,7 @@ export default function FreeKeyModal({ lang, label }) {
       if (outcome === "failed") {
         setIssued(null);
         setVerifying(false);
-        setError("Lockr completion could not be verified. Please try again from the official link. [code: " + (state || "none") + "]");
+        setError("Lockr completion could not be verified. Please try again from the official link.");
         window.history.replaceState(window.history.state, "", window.location.pathname);
         return;
       }

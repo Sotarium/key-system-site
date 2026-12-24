@@ -148,6 +148,16 @@ export function checkoutTokenMatches(storedHash, token) {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
+// Random XXX-XXX-XXX, always containing both letters and numbers.
+function newLicenseKey() {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let value;
+  do {
+    value = Array.from({ length: 9 }, () => chars[crypto.randomInt(chars.length)]).join("");
+  } while (!/[A-Z]/.test(value) || !/[0-9]/.test(value));
+  return value.match(/.{3}/g).join("-");
+}
+
 export function hashLockrState(state) {
   return crypto.createHash("sha256").update(String(state || "")).digest("hex");
 }
@@ -255,7 +265,7 @@ export async function getOrCreateLockrFreeKey(session) {
 
   const plan = "Free";
   const expiresAt = new Date(Date.now() + PLAN_DURATION_HOURS.Free * 3600 * 1000).toISOString();
-  const licenseKey = `KEY-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
+  const licenseKey = newLicenseKey();
   const inserted = await supabaseRequest(`${KEY_TABLE}?on_conflict=lockr_session_id`, {
     method: "POST",
     body: {
@@ -292,7 +302,7 @@ export async function getOrCreateOrderKey(paymentId) {
   const expiresAt = new Date(Date.now() + (lifetime ? 100 * 365 * 24 : durationHours) * 3600 * 1000).toISOString();
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const licenseKey = `KEY-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
+    const licenseKey = newLicenseKey();
     const inserted = await supabaseRequest(`${KEY_TABLE}?on_conflict=payment_id`, {
       method: "POST",
       body: {

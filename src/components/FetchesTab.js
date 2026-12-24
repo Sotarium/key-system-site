@@ -24,6 +24,12 @@ export default function FetchesTab() {
     return () => clearInterval(timer);
   }, []);
 
+  async function remove(id) {
+    const res = await fetch("/api/fetches/", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    if (!res.ok) setError("Could not delete the entry.");
+    else load();
+  }
+
   async function setBlock(value, block) {
     const res = await fetch("/api/fetches/", {
       method: "POST",
@@ -68,6 +74,11 @@ export default function FetchesTab() {
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {button(`ip:${f.ip}`, "IP")}
+            <button type="button" className="sc-trash" title="Remove entry" aria-label="Remove entry" style={{ marginLeft: "auto" }} onClick={() => remove(f.id)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" />
+              </svg>
+            </button>
             {f.network && button(`net:${f.network}`, "whole network")}
           </div>
         </article>

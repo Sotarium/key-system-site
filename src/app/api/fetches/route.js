@@ -23,3 +23,11 @@ export async function POST(req) {
   const { error } = block ? await table.upsert({ value }) : await table.delete().eq("value", value);
   return error ? reply({ error: "Could not save." }, 503) : reply({ ok: true });
 }
+
+export async function DELETE(req) {
+  if (!getUploadAuthState(req).authenticated) return reply({ error: "Unauthorized" }, 401);
+  if (!isSameOriginRequest(req)) return reply({ error: "Not allowed" }, 403);
+  const { id } = await req.json();
+  const { error } = await getUploadAdminClient().from("sotarix_fetch_log").delete().eq("id", Number(id));
+  return error ? reply({ error: "Could not delete." }, 503) : reply({ ok: true });
+}

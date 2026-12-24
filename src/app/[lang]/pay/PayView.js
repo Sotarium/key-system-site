@@ -3,6 +3,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { bannerTracking } from "@/lib/i18n";
 import { fmtMoney } from "@/lib/format";
+import QRCode from "qrcode";
 
 const COINS = [
   { id: "btc", name: "BTC" },
@@ -145,6 +146,21 @@ function PayContent({ lang, tr, money }) {
     return () => clearInterval(i);
   }, [invoice, order, checkStatus]);
 
+  const [qr, setQr] = useState("");
+  useEffect(() => {
+    setQr("");
+    if (!invoice?.payAddress) return;
+    let live = true;
+    QRCode.toDataURL(invoice.payAddress, { margin: 1, width: 320 })
+      .then((url) => {
+        if (live) setQr(url);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [invoice]);
+
   async function cp(v, f) {
     if (!v) return;
     await navigator.clipboard.writeText(String(v));
@@ -158,35 +174,37 @@ function PayContent({ lang, tr, money }) {
       <div className="co-grid">
         <div className="co-left">
           {!order ? (
-            <div className="co-card pay-card">
-              <div className="co-label" style={{ marginTop: 0 }}>{tr.currency}</div>
-              <div className="pay-flat-coins">
+            <div className="co-card pv">
+              <div className="pv-coins" role="group" aria-label={tr.currency}>
                 {COINS.map((c) => (
-                  <button key={c.id} type="button" className={`pay-flat-coin ${coinId === c.id ? "pay-flat-coin-on" : ""}`} onClick={() => setCoinId(c.id)} disabled={creating}>
-                    <img src={`/assets/${c.id}.svg`} alt={c.name} className="co-coin-img" /><span>{c.name}</span>
+                  <button key={c.id} type="button" aria-pressed={coinId === c.id} className="pv-coin" onClick={() => setCoinId(c.id)} disabled={creating}>
+                    <img src={`/assets/${c.id}.svg`} alt="" className="co-coin-img" /><span>{c.name}</span>
                   </button>
                 ))}
               </div>
-              <div className="co-label">{tr.amount}</div>
-              <input
-                className="co-input pay-readonly"
-                readOnly
-                value={creating ? tr.creating : invoice ? `${invoice.payAmount} ${String(invoice.payCurrency || coin.name).toUpperCase()}` : "—"}
-                onClick={() => invoice && cp(invoice.payAmount, "amount")}
-              />
-              <div className="co-label">{tr.address}</div>
-              <div className="pay-flat-addr">
-                <input
-                  className="co-input pay-readonly"
-                  readOnly
-                  value={creating ? tr.creating : invoice?.payAddress || "—"}
-                  onClick={() => invoice?.payAddress && cp(invoice.payAddress, "addr")}
-                />
-                <button type="button" className="pay-flat-copy" onClick={() => cp(invoice?.payAddress, "addr")} disabled={!invoice?.payAddress}>
-                  {copied === "addr" ? tr.copied : tr.copy}
-                </button>
-              </div>
-              {error && <p className="co-error" style={{ marginTop: 12 }}>{error}</p>}
+              {!creating && !invoice && error ? (
+                <div className="pv-fail">
+                  <p className="co-error">{error}</p>
+                  <button type="button" className="pv-copy" onClick={() => createInvoice(coinId)}>Try again</button>
+                </div>
+              ) : (
+                <div className="pv-body">
+                  <div className="pv-qr">{qr && <img src={qr} alt={`${coin.name} ${tr.address}`} />}</div>
+                  <div className="pv-info">
+                    <div className="pv-label">{tr.amount}</div>
+                    <div className="pv-line">
+                      <span className="pv-amount">{invoice ? `${invoice.payAmount} ${String(invoice.payCurrency || coin.name).toUpperCase()}` : tr.creating}</span>
+                      <button type="button" className="pv-copy" disabled={!invoice} onClick={() => cp(invoice?.payAmount, "amount")}>{copied === "amount" ? tr.copied : tr.copy}</button>
+                    </div>
+                    <div className="pv-label">{tr.address}</div>
+                    <div className="pv-line">
+                      <span className="pv-addr">{invoice?.payAddress || "—"}</span>
+                      <button type="button" className="pv-copy" disabled={!invoice?.payAddress} onClick={() => cp(invoice?.payAddress, "addr")}>{copied === "addr" ? tr.copied : tr.copy}</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {invoice && error && <p className="co-error">{error}</p>}
             </div>
           ) : (
             <div className="co-card">

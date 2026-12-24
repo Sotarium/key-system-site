@@ -1,14 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/lib/supabase-browser";
 
-const ADMIN_EMAIL = "thebancantstop@gmail.com";
+async function callAdminApi(url, options = {}) {
+  const response = await fetch(url, { ...options, cache: "no-store" });
+  let data = {};
+  try { data = await response.json(); } catch {}
+  if (!response.ok) throw new Error(data?.error || `Request failed (${response.status}).`);
+  return data;
+}
 
 function cleanSlug(value) {
   return String(value || "")
-    .toLowerCase()
-    .trim()
+  .toLowerCase()
+  .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 64);
@@ -60,12 +65,8 @@ export default function AdminUploadView() {
   const origin = typeof window === "undefined" ? "" : window.location.origin;
 
   async function loadData() {
-    const { data: scriptRows, error: scriptError } = await supabase
-      .from("sotarix_scripts")
-      .select("id,slug,name,enabled,current_build_id,created_at,updated_at")
-      .order("updated_at", { ascending: false });
-    if (scriptError) throw scriptError;
-    setScripts(scriptRows || []);
+    const data = await callAdminApi("/api/upload-admin", { method: "GET" });
+    setScripts(data.scripts || []);
   }
 
   useEffect(() => {
@@ -200,37 +201,23 @@ export default function AdminUploadView() {
   async function uploadScript(event) {
     event.preventDefault();
     setBusy(true);
-    setError("");
-    setMessage("");
+      setError("");
+      setMessage("");
     try {
       if (!file) throw new Error("Choose a .lua or .luau file first.");
       const safeSlug = cleanSlug(slug || name);
       if (!safeSlug) throw new Error("Enter a script name or slug.");
       if (!/\.(lua|luau)$/i.test(file.name)) throw new Error("Only .lua and .luau files are accepted.");
-      const sourcePath = `sources/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-      const { error: uploadError } = await supabase.storage.from("sotarix-scripts").upload(sourcePath, file, { upsert: false, contentType: "text/plain" });
-      if (uploadError) throw uploadError;
-
-      const { data: existing, error: existingError } = await supabase.from("sotarix_scripts").select("id").eq("slug", safeSlug).maybeSingle();
-      if (existingError) throw existingError;
-      let script = existing;
-      if (!script) {
-        const { data, error: createError } = await supabase.from("sotarix_scripts").insert({ slug: safeSlug, name: name.trim() || safeSlug }).select("id").single();
-        if (createError) throw createError;
-        script = data;
-      }
-      const { data: previous, error: previousError } = await supabase.from("sotarix_builds").select("version").eq("script_id", script.id).order("version", { ascending: false }).limit(1).maybeSingle();
-      if (previousError) throw previousError;
-      const version = Number(previous?.version || 0) + 1;
-      const source = await file.text();
-      const { data: build, error: buildError } = await supabase.from("sotarix_builds").insert({ script_id: script.id, version, source_path: sourcePath, payload: source, checksum: `${file.size}:${file.lastModified}`, published: false }).select("id").single();
-      if (buildError) throw buildError;
-      await supabase.from("sotarix_audit_events").insert({ event_type: "upload", script_id: script.id, actor_email: ADMIN_EMAIL, metadata: { build_id: build.id, version, source_name: file.name } });
+      const form = new FormData();
+      form.append("file", file, file.name);
+      form.append("name", name.trim());
+      form.append("slug", safeSlug);
+      const data = await callAdminApi("/api/upload-admin", { method: "POST", body: form });
       setFile(null);
       setName("");
       setSlug("");
       setShowModal(false);
-      setMessage(`Uploaded /${safeSlug} (v${version})`);
+      setMessage(`Uploaded /${safeSlug} (v${data.version})`);
       await loadData();
     } catch (e) {
       setError(e.message || "Upload failed.");
@@ -243,13 +230,11 @@ export default function AdminUploadView() {
     setBusy(true);
     setError("");
     try {
-      const { data: build, error: buildError } = await supabase.from("sotarix_builds").select("id,version").eq("script_id", script.id).order("version", { ascending: false }).limit(1).single();
-      if (buildError) throw buildError;
-      const { error: updateError } = await supabase.from("sotarix_builds").update({ published: true }).eq("id", build.id);
-      if (updateError) throw updateError;
-      const { error: scriptError } = await supabase.from("sotarix_scripts").update({ current_build_id: build.id, enabled: true, updated_at: new Date().toISOString() }).eq("id", script.id);
-      if (scriptError) throw scriptError;
-      await supabase.from("sotarix_audit_events").insert({ event_type: "publish", script_id: script.id, actor_email: ADMIN_EMAIL, metadata: { build_id: build.id, version: build.version } });
+      await callAdminApi("/api/upload-admin", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "publish", scriptId: script.id }),
+      });
       setMessage(`Published /${script.slug}`);
       await loadData();
     } catch (e) { setError(e.message || "Publish failed."); } finally { setBusy(false); }
@@ -259,9 +244,11 @@ export default function AdminUploadView() {
     setBusy(true);
     setError("");
     try {
-      const { error: e } = await supabase.from("sotarix_scripts").update({ enabled: false, updated_at: new Date().toISOString() }).eq("id", script.id);
-      if (e) throw e;
-      await supabase.from("sotarix_audit_events").insert({ event_type: "unpublish", script_id: script.id, actor_email: ADMIN_EMAIL });
+      await callAdminApi("/api/upload-admin", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "unpublish", scriptId: script.id }),
+      });
       setMessage(`Disabled /${script.slug}`);
       await loadData();
     } catch (e) { setError(e.message || "Unpublish failed."); } finally { setBusy(false); }

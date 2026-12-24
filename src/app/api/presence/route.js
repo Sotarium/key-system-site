@@ -20,6 +20,7 @@ export async function POST(req) {
     if (body.offline === true) { await getUploadAdminClient().from(TABLE).delete().eq("license_key", key).eq("user_id", userId); return reply({ ok: true }); }
     const license = await validateKey(key);
     if (!license.valid) return reply({ ok: false }, 403);
+    await getUploadAdminClient().from(TABLE).delete().eq("license_key", key).lt("last_seen", new Date(Date.now() - 40000).toISOString());
     const { error } = await getUploadAdminClient().from(TABLE).upsert({
       license_key: key,
       user_id: userId,
@@ -54,7 +55,7 @@ export async function GET(req) {
     const since = new Date(Date.now() - 40000).toISOString();
     const { data, error } = await getUploadAdminClient()
       .from(TABLE)
-      .select("user_id,place_id,username,executor,game,key_expires_at")
+      .select("user_id,place_id,username,executor,game,key_expires_at,started_at")
       .gte("last_seen", since)
       .order("last_seen", { ascending: false })
       .limit(100);
@@ -63,7 +64,7 @@ export async function GET(req) {
     const icons = data.length ? await thumbnails("places/gameicons", "placeIds", data.map((r) => r.place_id)) : {};
     return reply({
       players: data.map((r) => ({
-        userId: r.user_id,
+        userId: r.user_id, startedAt: r.started_at,
         username: r.username,
         executor: r.executor,
         game: r.game,

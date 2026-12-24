@@ -52,6 +52,7 @@ function Panel({ player, onClose }) {
           <strong>{player.game}</strong>
         </div>
         <dl className={s.facts}>
+          <div><dt>Active for</dt><dd>{player.startedAt ? `${Math.floor((Date.now() - new Date(player.startedAt)) / 3600000)}h ${Math.floor((Date.now() - new Date(player.startedAt)) / 60000) % 60}m` : "Unknown"}</dd></div>
           <div><dt>Key time left</dt><dd>{timeLeft(player.keyExpiresAt)}</dd></div>
           <div><dt>Executor</dt><dd>{player.executor}</dd></div>
           {player.userId && <div><dt>User ID</dt><dd>{player.userId}</dd></div>}

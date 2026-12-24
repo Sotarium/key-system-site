@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
-const LOCKR_SITE_URL = "https://lockr.so";
 const LOCKR_ICON_URL = "https://i.ibb.co/rfxhRCnB/Screenshot-2026-12-23-033157.png";
 
 export default function FreeKeyModal({ lang, label }) {
@@ -73,66 +73,38 @@ export default function FreeKeyModal({ lang, label }) {
         {label}
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
-          className="lockr-modal-backdrop"
+          className="adp-backdrop"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeModal();
           }}
         >
-          <section
-            className="lockr-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="lockr-modal-title"
-            aria-busy={busy}
-          >
-            <button
-              ref={closeRef}
-              className="lockr-modal-close"
-              type="button"
-              aria-label="Close"
-              onClick={closeModal}
-              disabled={busy}
-            >
-              ×
+          <section className="adp" role="dialog" aria-modal="true" aria-labelledby="adp-title" aria-busy={busy}>
+            <button ref={closeRef} className="adp-x" type="button" aria-label="Close" onClick={closeModal} disabled={busy}>
+              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                <path d="M1.5 1.5l11 11M12.5 1.5l-11 11" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+              </svg>
             </button>
-            <h2 className="lockr-modal-title" id="lockr-modal-title">Choose your ad provider</h2>
-
-            <div className="lockr-provider-card" aria-label="Lockr free key">
-              <div className="lockr-provider-heading">
-                <img
-                  className="lockr-provider-icon"
-                  src={LOCKR_ICON_URL}
-                  alt="Lockr icon"
-                  width="52"
-                  height="60"
-                />
-                <div className="lockr-provider-copy">
-                  <div className="lockr-provider-meta">
-                    <span className="lockr-provider-name">Lockr</span>
-                    <span className="lockr-provider-badge">FREE · 24 HOURS</span>
-                  </div>
-                  <p className="lockr-provider-description">
-                    Complete the Lockr step to unlock one 24-hour license key. Your key appears here after the server verifies a clean completion.
-                  </p>
-                </div>
-                <span className="lockr-provider-arrow" aria-hidden="true">›</span>
-              </div>
-
-              <a className="lockr-official-link" href={LOCKR_SITE_URL} target="_blank" rel="noopener noreferrer">
-                Visit the official Lockr website <span aria-hidden="true">↗</span>
-              </a>
-              <button className="lockr-continue" type="button" onClick={startLockr} disabled={busy}>
-                {busy ? "Creating Lockr link…" : "Continue with Lockr"}
+            <h2 id="adp-title">Choose your ad provider</h2>
+            <button
+              className="adp-card"
+              type="button"
+              onClick={startLockr}
+              disabled={busy}
+              aria-label="Continue with Lockr to unlock a free 24-hour key"
+            >
+              <img src={LOCKR_ICON_URL} alt="" width="99" height="98" />
+              <span>{busy ? "Opening…" : "Lockr"}</span>
+            </button>
+            {error && <p role="alert">{error}</p>}
+            <button className="adp-cancel" type="button" onClick={closeModal} disabled={busy}>
+              Cancel
               </button>
-            </div>
-
-            {error && <p className="lockr-modal-error" role="alert">{error}</p>}
-            <button className="lockr-modal-cancel" type="button" onClick={closeModal} disabled={busy}>Cancel</button>
           </section>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

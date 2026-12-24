@@ -75,6 +75,7 @@ export async function POST(request) {
   const ipHash = ip ? hashLockrState(ip) : null;
   const now = Date.now();
 
+  let phase = "rate_limit";
   try {
     if (ipHash) {
       const recentCount = await countRecentLockrSessions(ipHash, new Date(now - RATE_WINDOW_MS).toISOString());
@@ -91,6 +92,7 @@ export async function POST(request) {
     const initialExpiry = new Date(now + LINK_LIFETIME_MS).toISOString();
     const returnUrl = new URL("/api/lockr/return", siteUrl);
     returnUrl.searchParams.set("state", state);
+    phase = "create_session";
     await createLockrSession({
       stateHash,
       locale,
@@ -124,6 +126,7 @@ export async function POST(request) {
       on_detection: "report",
     };
 
+    phase = "bypass_api";
     const response = await fetch(BYPASS_API, {
       method: "POST",
       headers: { "c-api-key": bypassApiKey, "Content-Type": "application/json" },
@@ -149,10 +152,20 @@ export async function POST(request) {
     const expiresAt = Number.isFinite(expiresAtSeconds) && expiresAtSeconds > Math.floor(now / 1000)
       ? new Date(expiresAtSeconds * 1000).toISOString()
       : initialExpiry;
+    phase = "attach_link";
     await attachLockrLink(stateHash, result.id, expiresAt);
 
     return NextResponse.json({ ok: true, url: linkUrl.toString() }, { headers: { "Cache-Control": "no-store, max-age=0" } });
-  } catch {
+  } catch (error) {
+    console.error("[Lockr] Start flow failed", {
+      phase,
+      name: error instanceof Error ? error.name : typeof error,
+      code: error && typeof error === "object" ? error.code || null : null,
+      causeCode: error && typeof error === "object" && error.cause && typeof error.cause === "object"
+        ? error.cause.code || null
+        : null,
+      message: error instanceof Error ? error.message.slice(0, 180) : null,
+    });
     return NextResponse.json({ ok: false, error: "Could not start the Lockr flow. Please try again later." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }

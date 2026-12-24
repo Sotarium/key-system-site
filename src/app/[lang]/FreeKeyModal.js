@@ -24,6 +24,7 @@ export default function FreeKeyModal({ lang, label }) {
   const triggerRef = useRef(null);
   const closeRef = useRef(null);
 
+  const claimRef = useRef(null);
   useEffect(() => {
     const pathname = window.location.pathname;
     if (isFreeModalPath(pathname) && window.history.state?.__sotarixFreeModal !== true) {
@@ -71,8 +72,15 @@ export default function FreeKeyModal({ lang, label }) {
       const query = new URLSearchParams({ state });
       (async () => {
         try {
-          const response = await fetch(`/api/lockr/result/?${query.toString()}`, { cache: "no-store" });
-          const data = await response.json();
+          // The link works once, so reuse the same request if this effect runs twice.
+          if (claimRef.current?.state !== state) {
+            claimRef.current = {
+              state,
+              request: fetch(`/api/lockr/result/?${query.toString()}`, { cache: "no-store" })
+                .then(async (response) => ({ response, data: await response.json() })),
+            };
+          }
+          const { response, data } = await claimRef.current.request;
           if (!response.ok || !data.ok || !data.key) {
             throw new Error(data.error || "The verified key could not be loaded.");
           }
@@ -81,7 +89,7 @@ export default function FreeKeyModal({ lang, label }) {
             window.history.replaceState(window.history.state, "", window.location.pathname);
           }
         } catch {
-          if (active) setError("Your return was received, but the key could not be loaded. Refresh this page to retry.");
+          if (active) setError("The key could not be loaded. This link may already be used. Please start again with Lockr.");
         } finally {
           if (active) setVerifying(false);
         }

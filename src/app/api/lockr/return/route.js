@@ -34,23 +34,29 @@ function isCleanReport(value) {
     && Object.keys(value).length === 0;
 }
 
+function fail(locale, reason, details) {
+  console.warn("[Lockr] Return rejected:", reason, details || "");
+  return finishRedirect(locale, "failed");
+}
+
 export async function GET(request) {
-  const params = new URL(request.url).searchParams;
+  // The gateway may append "?RS_EvaluationDT=" even though the URL already has "?state=".
+  const params = new URLSearchParams(new URL(request.url).search.slice(1).replace(/\?/g, "&"));
   const state = params.get("state") || "";
   const reportToken = params.get("RS_EvaluationDT") || "";
   if (!/^[A-Za-z0-9_-]{40,50}$/.test(state) || !hasKeyStoreConfig()) {
-    return finishRedirect("en", "failed");
+    return fail("en", "bad_state_or_config");
   }
 
   try {
     const session = await getLockrSessionByStateHash(hashLockrState(state));
-    if (!session) return finishRedirect("en", "failed");
+    if (!session) return fail("en", "unknown_or_used_state");
     const locale = session.locale || "en";
 
-    if (session.status === "completed") return finishRedirect(locale, "success", state);
+    if (session.status !== "pending") return fail(locale, "link_already_used");
     const expiry = Date.parse(session.expires_at || "");
-    if (session.status !== "pending" || !session.link_id || !Number.isFinite(expiry) || Date.now() >= expiry || !reportToken) {
-      return finishRedirect(locale, "failed");
+    if (!session.link_id || !Number.isFinite(expiry) || Date.now() >= expiry || !reportToken) {
+      return fail(locale, !reportToken ? "no_report_token" : "expired_or_no_link");
     }
 
     const reportUrl = new URL(MANUAL_REPORT_API);
@@ -61,18 +67,22 @@ export async function GET(request) {
       redirect: "error",
       signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) return finishRedirect(locale, "failed");
+    if (!response.ok) return fail(locale, "report_http_" + response.status);
 
     let report;
     try { report = await response.json(); } catch { report = null; }
     if (report?.success !== true || report.TaskID !== session.link_id || !isCleanReport(report.FinalReport)) {
-      return finishRedirect(locale, "failed");
+      return fail(locale, "report_refused", {
+        success: report?.success,
+        sameTask: report?.TaskID === session.link_id,
+        detections: Object.keys(report?.FinalReport || {}),
+      });
     }
 
     await getOrCreateLockrFreeKey(session);
     await markLockrSessionCompleted(session.id);
     return finishRedirect(locale, "success", state);
-  } catch {
-    return finishRedirect("en", "failed");
+  } catch (error) {
+    return fail("en", "server_error", error?.supabaseMessage || error?.message);
   }
 }

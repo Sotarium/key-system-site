@@ -90,7 +90,7 @@ export async function POST(request) {
     const state = crypto.randomBytes(32).toString("base64url");
     const stateHash = hashLockrState(state);
     const initialExpiry = new Date(now + LINK_LIFETIME_MS).toISOString();
-    const returnUrl = new URL("/api/lockr/return", siteUrl);
+    const returnUrl = new URL("/api/lockr/return/", siteUrl);
     returnUrl.searchParams.set("state", state);
     phase = "create_session";
     await createLockrSession({

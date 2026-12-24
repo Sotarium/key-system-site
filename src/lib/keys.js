@@ -202,7 +202,7 @@ export async function getLockrSessionByStateHash(stateHash) {
 }
 
 export async function markLockrSessionCompleted(sessionId) {
-  const params = new URLSearchParams({ id: `eq.${sessionId}` });
+  const params = new URLSearchParams({ id: `eq.${sessionId}`, status: "eq.pending" });
   const rows = await supabaseRequest(`${LOCKR_SESSION_TABLE}?${params.toString()}`, {
     method: "PATCH",
     body: { status: "completed", completed_at: new Date().toISOString() },
@@ -210,6 +210,17 @@ export async function markLockrSessionCompleted(sessionId) {
   });
   if (!Array.isArray(rows) || !rows[0]) throw new Error("Could not finalize the Lockr attempt.");
   return rows[0];
+}
+
+// One database update, so only one request can ever claim a completed link.
+export async function consumeLockrSession(sessionId, stateHash) {
+  const params = new URLSearchParams({ id: `eq.${sessionId}`, state_hash: `eq.${stateHash}`, status: "eq.completed" });
+  const rows = await supabaseRequest(`${LOCKR_SESSION_TABLE}?${params.toString()}`, {
+    method: "PATCH",
+    body: { state_hash: `used:${sessionId}` },
+    prefer: "return=representation",
+  });
+  return Array.isArray(rows) && rows.length === 1;
 }
 
 async function findLicenseByPayment(paymentId) {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  consumeLockrSession,
   getLockrFreeKeyBySession,
   getLockrSessionByStateHash,
   hashLockrState,
@@ -24,6 +25,9 @@ export async function GET(request) {
     const key = await getLockrFreeKeyBySession(session.id);
     if (!key || !key.valid) {
       return NextResponse.json({ ok: false, error: "The verified key is unavailable." }, { status: 410, headers });
+    }
+    if (!(await consumeLockrSession(session.id, hashLockrState(state)))) {
+      return NextResponse.json({ ok: false, error: "This link was already used." }, { status: 409, headers });
     }
     return NextResponse.json({ ok: true, ...key }, { headers });
   } catch {

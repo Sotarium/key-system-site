@@ -168,6 +168,6 @@ export async function POST(request) {
       supabaseCode: error && typeof error === "object" ? error.supabaseCode || null : null,
       supabaseMessage: error && typeof error === "object" ? error.supabaseMessage || null : null,
     });
-    return NextResponse.json({ ok: false, error: "Could not start the Lockr flow. Please try again later." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ok: false, error: "Lockr (" + phase + "): " + String(error?.supabaseMessage || error?.message).replace(/(sb_|eyJ)[\w.-]+/g, "***").slice(0, 200) }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }

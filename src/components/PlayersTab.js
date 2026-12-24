@@ -20,7 +20,7 @@ export default function PlayersTab() {
       }
     }
     load();
-    const timer = setInterval(load, 20000);
+    const timer = setInterval(load, 10000);
     return () => clearInterval(timer);
   }, []);
 

@@ -17,6 +17,7 @@ export async function POST(req) {
     const placeId = Number(body.placeId);
     const key = text(body.key, 128).trim();
     if (!key || !Number.isSafeInteger(userId) || !Number.isSafeInteger(placeId)) return reply({ ok: false }, 400);
+    if (body.offline === true) { await getUploadAdminClient().from(TABLE).delete().eq("license_key", key).eq("user_id", userId); return reply({ ok: true }); }
     const license = await validateKey(key);
     if (!license.valid) return reply({ ok: false }, 403);
     const { error } = await getUploadAdminClient().from(TABLE).upsert({
@@ -50,7 +51,7 @@ async function thumbnails(path, param, ids) {
 export async function GET(req) {
   if (!getUploadAuthState(req).authenticated) return reply({ error: "Unauthorized" }, 401);
   try {
-    const since = new Date(Date.now() - 120000).toISOString();
+    const since = new Date(Date.now() - 40000).toISOString();
     const { data, error } = await getUploadAdminClient()
       .from(TABLE)
       .select("user_id,place_id,username,executor,game,key_expires_at")

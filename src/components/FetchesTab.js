@@ -2,6 +2,17 @@
 
 import { useEffect, useState } from "react";
 
+function describe(f) {
+  if (f.allowed) return ["Roblox fetch", "Got the script"];
+  const ua = f.user_agent.split(" || ")[0];
+  const datacenter = /amazon|google|microsoft|ovh|host|digitalocean|oracle|contabo|linode|akamai|vultr|choopa|m247|datacamp|leaseweb|server|data ?cent|cloud/i.test(f.network);
+  const where = datacenter ? "Data center IP detected" : "Residential IP detected";
+  if (f.kind === "Bot") return ["Dump blocked", /discord/i.test(ua) ? "Discord bot | Blocked" : "Bot | Blocked"];
+  if (f.kind === "Download tool") return [`Fetched (${ua.split("/")[0].slice(0, 20)})`, `${where} | Blocked`];
+  if (datacenter) return ["Scraper probe", `${where} | Blocked`];
+  return [f.kind === "Roblox" ? "Blocked by you" : `Fetched (${f.kind.toLowerCase()})`, `${where} | Blocked`];
+}
+
 export default function FetchesTab() {
   const [data, setData] = useState({ fetches: [], blocks: [] });
   const [error, setError] = useState("");
@@ -64,8 +75,8 @@ export default function FetchesTab() {
       {data.fetches.map((f) => (
         <article key={f.id} className="sc-card">
           <div className="sc-card-top">
-            <h3 className="sc-card-name">{f.kind} on /{f.slug}</h3>
-            <span style={{ color: f.allowed ? "#4ade80" : "#f87171" }}>{f.allowed ? "Got the script" : "Refused"}</span>
+            <h3 className="sc-card-name">{describe(f)[0]} on /{f.slug}</h3>
+            <span style={{ color: f.allowed ? "#4ade80" : "#f87171" }}>{describe(f)[1]}</span>
           </div>
           <p style={{ fontSize: 12.5, color: "#a1a1aa", overflowWrap: "anywhere" }}>
             {new Date(f.created_at).toLocaleString()} | {f.ip} | {f.network || "Unknown network"}

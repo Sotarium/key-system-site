@@ -1,10 +1,9 @@
+import { decoy, guardFetch } from "@/lib/fetch-guard";
 import { fetchPublishedScript } from "@/lib/public-script";
 
 export async function GET(req, { params }) {
-  if (!/roblox/i.test(req.headers.get("user-agent") || "")) {
-    return new Response('print("Sotarix Was Here")', { headers: { "Content-Type": "text/plain; charset=utf-8" } });
-  }
   const { slug } = await params;
+  if (!(await guardFetch(req, slug))) return decoy();
   const build = await fetchPublishedScript(slug, req);
   if (!build) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
   return new Response(build.payload, {

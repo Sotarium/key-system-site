@@ -1,7 +1,8 @@
+import { decoy, guardFetch } from "@/lib/fetch-guard";
 import { fetchPublishedScript } from "@/lib/public-script";
 
 export async function GET(req) {
-  if (!/roblox/i.test(req.headers.get("user-agent") || "")) return new Response("Not found", { status: 404 });
+  if (!(await guardFetch(req, "guiscript"))) return decoy();
   const build = await fetchPublishedScript("guiscript", req);
   if (!build) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
   return new Response(build.payload, {

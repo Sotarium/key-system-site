@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import PlayersTab from "@/components/PlayersTab";
+import FetchesTab from "@/components/FetchesTab";
 
 async function callAdminApi(url, options = {}) {
   const response = await fetch(url, { ...options, cache: "no-store" });
@@ -348,16 +349,16 @@ export default function AdminUploadView() {
         </div>
 
         <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
-          {["scripts", "players"].map((id) => (
+          {["scripts", "players", "fetches"].map((id) => (
             <button key={id} type="button" style={{ padding: "8px 16px" }}
               className={tab === id ? "sc-config-btn sc-config-primary" : "sc-config-btn"}
               onClick={() => setTab(id)}>
-              {id === "scripts" ? "Scripts" : "Players"}
+              {id[0].toUpperCase() + id.slice(1)}
             </button>
           ))}
         </div>
 
-        {tab === "players" ? <PlayersTab /> : (<>
+        {tab === "fetches" ? <FetchesTab /> : tab === "players" ? <PlayersTab /> : (<>
         <header className="sc-head">
           <div>
             <h1 className="sc-title">Scripts</h1>

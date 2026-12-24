@@ -1,5 +1,5 @@
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://yftzbdlfbsincnotmsqv.supabase.co";
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_MTXZ0YCV3sJxXLdChe-7zA_yKVlXhjP";
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://yftzbdlfbsincnotmsqv.supabase.co";
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 export async function fetchPublishedScript(slug, req) {
   const forwarded = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "unknown";
@@ -7,7 +7,7 @@ export async function fetchPublishedScript(slug, req) {
   const userAgent = req.headers.get("user-agent") || "unknown";
   const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/sotarix_fetch_published_build`, {
     method: "POST",
-    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ p_slug: String(slug).toLowerCase(), p_ip: ip, p_user_agent: userAgent }),
     cache: "no-store",
   });

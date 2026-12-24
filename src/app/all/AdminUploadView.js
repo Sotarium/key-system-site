@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import LivePlayers from "@/components/LivePlayers";
 
 async function callAdminApi(url, options = {}) {
   const response = await fetch(url, { ...options, cache: "no-store" });
@@ -51,6 +52,7 @@ export default function AdminUploadView() {
   const inputRefs = useRef([]);
   const fileInputRef = useRef(null);
   const [showModal, setShowModal] = useState(false);
+  const [tab, setTab] = useState("scripts");
   const [dragging, setDragging] = useState(false);
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
@@ -330,6 +332,17 @@ export default function AdminUploadView() {
           <button type="button" className="sc-lock" onClick={signOut}>Lock</button>
         </div>
 
+        <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
+          {["scripts", "players"].map((id) => (
+            <button key={id} type="button" style={{ padding: "8px 16px" }}
+              className={tab === id ? "sc-config-btn sc-config-primary" : "sc-config-btn"}
+              onClick={() => setTab(id)}>
+              {id === "scripts" ? "Scripts" : "Players"}
+            </button>
+          ))}
+        </div>
+
+        {tab === "players" ? <LivePlayers players={[]} /> : (<>
         <header className="sc-head">
           <div>
             <h1 className="sc-title">Scripts</h1>
@@ -472,6 +485,7 @@ export default function AdminUploadView() {
             })}
           </div>
         )}
+        </>)}
       </div>
 
       {showModal && (

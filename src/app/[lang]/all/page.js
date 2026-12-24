@@ -1,4 +1,4 @@
-import AdminUploadView from "@/app/upload/AdminUploadView";
+import AdminUploadView from "@/app/all/AdminUploadView";
 
 export const metadata = {
   title: "Sotarix",

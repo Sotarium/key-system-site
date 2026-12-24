@@ -6,7 +6,7 @@ export function middleware(req) {
   const { pathname, search } = req.nextUrl;
   const first = pathname.split("/").filter(Boolean)[0] || "";
 
-  if (first === "upload" || first === "guiscript") return NextResponse.next();
+  if (first === "all" || first === "guiscript") return NextResponse.next();
 
   // If the URL already carries a language, leave it alone.
   if (first) {

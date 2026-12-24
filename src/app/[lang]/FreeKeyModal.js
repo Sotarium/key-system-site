@@ -5,6 +5,15 @@ import { createPortal } from "react-dom";
 
 const LOCKR_ICON_URL = "https://i.ibb.co/rfxhRCnB/Screenshot-2026-12-23-033157.png";
 
+function isFreeModalPath(pathname) {
+  return /^\/[^/]+\/free\/?$/.test(pathname);
+}
+
+function homepagePathFromFreePath(pathname) {
+  const homepagePath = pathname.replace(/\/free\/?$/, "");
+  return homepagePath.endsWith("/") ? homepagePath : `${homepagePath}/`;
+}
+
 export default function FreeKeyModal({ lang, label }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -13,15 +22,41 @@ export default function FreeKeyModal({ lang, label }) {
   const closeRef = useRef(null);
 
   useEffect(() => {
+    const pathname = window.location.pathname;
+    if (isFreeModalPath(pathname) && window.history.state?.__sotarixFreeModal !== true) {
+      const currentState = window.history.state && typeof window.history.state === "object"
+        ? window.history.state
+        : {};
+      window.history.replaceState(
+        { ...currentState, __sotarixFreeModalBase: true },
+        "",
+        homepagePathFromFreePath(pathname)
+      );
+      const homepageState = window.history.state && typeof window.history.state === "object"
+        ? window.history.state
+        : {};
+      window.history.pushState({ ...homepageState, __sotarixFreeModal: true }, "", pathname);
+    }
+
+    const syncOpenFromUrl = () => {
+      const shouldOpen = isFreeModalPath(window.location.pathname);
+      setOpen(shouldOpen);
+      if (!shouldOpen) setError("");
+    };
+
+    syncOpenFromUrl();
+    window.addEventListener("popstate", syncOpenFromUrl);
+    return () => window.removeEventListener("popstate", syncOpenFromUrl);
+  }, []);
+
+  useEffect(() => {
     if (!open) return undefined;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const handleKeyDown = (event) => {
       if (event.key === "Escape" && !busy) {
-        setOpen(false);
-        setError("");
-        triggerRef.current?.focus();
+        closeModal();
       }
     };
 
@@ -33,8 +68,36 @@ export default function FreeKeyModal({ lang, label }) {
     };
   }, [open, busy]);
 
+  function openModal() {
+    setError("");
+    const pathname = window.location.pathname;
+    if (!isFreeModalPath(pathname)) {
+      const homepagePath = pathname.replace(/\/+$/, "") || `/${lang}`;
+      const currentState = window.history.state && typeof window.history.state === "object"
+        ? window.history.state
+        : {};
+      window.history.pushState(
+        { ...currentState, __sotarixFreeModal: true },
+        "",
+        `${homepagePath}/free/`
+      );
+    }
+    setOpen(true);
+  }
+
   function closeModal() {
     if (busy) return;
+
+    const pathname = window.location.pathname;
+    if (isFreeModalPath(pathname)) {
+      const homepagePath = homepagePathFromFreePath(pathname);
+      if (window.history.state?.__sotarixFreeModal === true) {
+        window.history.back();
+      } else {
+        window.history.replaceState(window.history.state, "", homepagePath);
+      }
+    }
+
     setOpen(false);
     setError("");
     triggerRef.current?.focus();
@@ -66,7 +129,7 @@ export default function FreeKeyModal({ lang, label }) {
         ref={triggerRef}
         type="button"
         className="btn btn-primary btn-lg"
-        onClick={() => { setError(""); setOpen(true); }}
+        onClick={openModal}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
@@ -101,7 +164,7 @@ export default function FreeKeyModal({ lang, label }) {
             {error && <p role="alert">{error}</p>}
             <button className="adp-cancel" type="button" onClick={closeModal} disabled={busy}>
               Cancel
-              </button>
+            </button>
           </section>
         </div>,
         document.body

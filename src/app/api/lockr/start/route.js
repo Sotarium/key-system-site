@@ -165,6 +165,8 @@ export async function POST(request) {
         ? error.cause.code || null
         : null,
       message: error instanceof Error ? error.message.slice(0, 180) : null,
+      supabaseCode: error && typeof error === "object" ? error.supabaseCode || null : null,
+      supabaseMessage: error && typeof error === "object" ? error.supabaseMessage || null : null,
     });
     return NextResponse.json({ ok: false, error: "Could not start the Lockr flow. Please try again later." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }

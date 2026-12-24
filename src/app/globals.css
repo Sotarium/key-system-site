@@ -2998,9 +2998,9 @@ html, body {
   display: flex;
   overflow-y: auto;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .adp {
@@ -3010,10 +3010,12 @@ html, body {
   padding: 0 15px 16px;
   border: 1px solid #1d1d1d;
   border-radius: 24px;
-  background: #0e0e0e;
+  background: rgba(14, 14, 14, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   color: #ffffff;
   text-align: center;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.22);
 }
 
 .adp h2 {

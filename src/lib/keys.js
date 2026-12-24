@@ -59,6 +59,8 @@ async function supabaseRequest(path, { method = "GET", body, prefer } = {}) {
   if (!response.ok) {
     const error = new Error(`License storage request failed (${response.status}).`);
     error.code = "KEY_STORE_REQUEST_FAILED";
+    error.supabaseCode = typeof data?.code === "string" ? data.code.slice(0, 80) : null;
+    error.supabaseMessage = typeof data?.message === "string" ? data.message.slice(0, 200) : null;
     throw error;
   }
   return data;

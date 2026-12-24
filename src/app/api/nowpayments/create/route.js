@@ -53,7 +53,7 @@ export async function POST(req) {
     pay_currency: payCurrency,
     order_id: orderId,
     order_description: `Sotarix|${planKey}`,
-    ipn_callback_url: `${origin}/api/nowpayments/ipn`,
+    ipn_callback_url: `${origin}/api/nowpayments/ipn/`,
   };
 
   try {

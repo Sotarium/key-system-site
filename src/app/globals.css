@@ -3010,9 +3010,7 @@ html, body {
   padding: 0 15px 16px;
   border: 1px solid #1d1d1d;
   border-radius: 24px;
-  background: rgba(14, 14, 14, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: #0e0e0e;
   color: #ffffff;
   text-align: center;
   box-shadow: none;
@@ -3066,9 +3064,7 @@ html, body {
   padding: 24px 0 0;
   border: 1px solid #252525;
   border-radius: 22px;
-  background: rgba(27, 27, 27, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: #1b1b1b;
 }
 
 .adp .adp-card:hover:not(:disabled) {
@@ -3082,9 +3078,7 @@ html, body {
   object-fit: contain;
   border: 1px solid #333333;
   border-radius: 23px;
-  background: rgba(23, 23, 23, 0.6);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: #171717;
 }
 
 .adp-card span {
@@ -3098,6 +3092,11 @@ html, body {
   margin: 12px 0 0;
   color: #ff8b8b;
   font-size: 13px;
+}
+
+.adp .adp-status,
+.adp .adp-key-note {
+  color: #c8c8c8;
 }
 
 .adp .adp-cancel {

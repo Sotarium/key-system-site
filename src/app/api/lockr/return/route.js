@@ -15,7 +15,7 @@ const MANUAL_REPORT_API = "https://kys.linkvertise.lol/api/v2/ManualReport";
 function finishRedirect(locale, outcome, state) {
   const query = new URLSearchParams({ lockr: outcome });
   if (state) query.set("state", state);
-  const location = `/${encodeURIComponent(locale || "en")}/booster/?${query.toString()}`;
+  const location = `/${encodeURIComponent(locale || "en")}/free/?${query.toString()}`;
   return new Response(null, {
     status: 303,
     headers: {

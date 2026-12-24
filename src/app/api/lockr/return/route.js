@@ -36,7 +36,7 @@ function isCleanReport(value) {
 
 function fail(locale, reason, details) {
   console.warn("[Lockr] Return rejected:", reason, details || "");
-  return finishRedirect(locale, "failed");
+  return finishRedirect(locale, "failed", [reason, ...(details?.detections || [])].join("."));
 }
 
 export async function GET(request) {

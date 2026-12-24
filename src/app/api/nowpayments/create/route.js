@@ -105,7 +105,7 @@ export async function POST(req) {
       supabaseMessage: error?.supabaseMessage || null,
     });
     return NextResponse.json(
-      { ok: false, error: "Pay: " + String(error?.supabaseMessage || error?.message).replace(/(sb_|eyJ)[\w.-]+/g, "***").slice(0, 200) },
+      { ok: false, error: "Could not create or save the crypto payment. Please try again." },
       { status: 502, headers: { "Cache-Control": "no-store" } }
     );
   }

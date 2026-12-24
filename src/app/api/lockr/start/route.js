@@ -138,7 +138,7 @@ export async function POST(request) {
     let result;
     try { result = await response.json(); } catch { result = null; }
     if (!response.ok || result?.success !== true || typeof result.id !== "string" || typeof result.link !== "string") {
-      return NextResponse.json({ ok: false, error: "Could not create a Lockr link. Please try again later." }, { status: 502, headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ ok: false, error: "Link " + response.status + ": " + JSON.stringify(result?.error || result?.message || result).split(lockrApiKey).join("***").split(bypassApiKey).join("***").slice(0, 200) }, { status: 502, headers: { "Cache-Control": "no-store" } });
     }
 
     let linkUrl;
@@ -168,6 +168,6 @@ export async function POST(request) {
       supabaseCode: error && typeof error === "object" ? error.supabaseCode || null : null,
       supabaseMessage: error && typeof error === "object" ? error.supabaseMessage || null : null,
     });
-    return NextResponse.json({ ok: false, error: "Lockr (" + phase + "): " + String(error?.supabaseMessage || error?.message).replace(/(sb_|eyJ)[\w.-]+/g, "***").slice(0, 200) }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ok: false, error: "Could not start the Lockr flow. Please try again later." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }

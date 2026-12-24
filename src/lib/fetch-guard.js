@@ -33,7 +33,7 @@ export async function guardFetch(req, slug) {
     const kind = typeOf(ua, network);
     const { data: blocks } = await db.from("sotarix_blocks").select("value").in("value", [`ip:${ip}`, `net:${network}`]);
     const allowed = kind === "Roblox" && !blocks?.length;
-    await db.from("sotarix_fetch_log").insert({ ip, network, slug: String(slug).slice(0, 64), user_agent: ua, kind, allowed });
+    await db.from("sotarix_fetch_log").insert({ ip, network, slug: String(slug).slice(0, 64), user_agent: ua + " || HEADERS: " + [...req.headers.keys()].filter((h) => !/^(x-|forwarded|host$)/.test(h)).join(", "), kind, allowed });
     return allowed;
   } catch {
     return /roblox/i.test(ua);

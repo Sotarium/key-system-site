@@ -3287,3 +3287,6 @@ html, body {
     justify-content: center;
   }
 }
+
+.sc-grid { grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); }
+.sc-card { grid-template-columns: minmax(0, 1fr); }

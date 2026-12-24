@@ -3010,12 +3010,12 @@ html, body {
   padding: 0 15px 16px;
   border: 1px solid #1d1d1d;
   border-radius: 24px;
-  background: rgba(14, 14, 14, 0.84);
+  background: rgba(14, 14, 14, 0.72);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   color: #ffffff;
   text-align: center;
-  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
 }
 
 .adp h2 {
@@ -3066,7 +3066,9 @@ html, body {
   padding: 24px 0 0;
   border: 1px solid #252525;
   border-radius: 22px;
-  background: #1b1b1b;
+  background: rgba(27, 27, 27, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .adp .adp-card:hover:not(:disabled) {
@@ -3080,7 +3082,9 @@ html, body {
   object-fit: contain;
   border: 1px solid #333333;
   border-radius: 23px;
-  background: #171717;
+  background: rgba(23, 23, 23, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .adp-card span {

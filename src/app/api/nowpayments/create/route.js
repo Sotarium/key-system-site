@@ -97,7 +97,13 @@ export async function POST(req) {
       payCurrency: String(data.pay_currency || payCurrency).toLowerCase(),
       expirationEstimateDate: data.expiration_estimate_date || null,
     }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    console.error("[NOWPayments] Create failed", {
+      message: error?.message,
+      code: error?.code || null,
+      supabaseCode: error?.supabaseCode || null,
+      supabaseMessage: error?.supabaseMessage || null,
+    });
     return NextResponse.json(
       { ok: false, error: "Could not create or save the crypto payment. Please try again." },
       { status: 502, headers: { "Cache-Control": "no-store" } }
